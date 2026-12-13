@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile — CALTHI</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">BY THE INDIAN FOR THE WORLD</p>
+    </div>
+
+    <a href="index.html" class="ext-link" style="margin-bottom: 16px; display: inline-block;">← Back to Home</a>
+
+    <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0 0 12px;">User Summary</h2>
+    <p id="userNameText" class="slide-text"></p>
+    <p id="userStatsText" class="slide-text"></p>
+    <a href="account.html" class="ext-link" style="margin-top: 10px; display: inline-block;">Edit Nickname</a>
+  </div>
+
+  <script>
+    const alias = (localStorage.getItem('calthi_alias') || '').trim();
+    document.getElementById('userNameText').textContent = 'Nickname: ' + (alias || 'Not set yet');
+
+    try {
+      const state = JSON.parse(localStorage.getItem('calthi_v2') || '{}');
+      const days = state.days || {};
+      let total = 0;
+      let done = 0;
+      Object.values(days).forEach(list => {
+        if (Array.isArray(list)) {
+          total += list.length;
+          done += list.filter(t => t.done).length;
+        }
+      });
+      document.getElementById('userStatsText').textContent =
+        'Active Days: ' + Object.keys(days).length + ' | Completed Tasks: ' + done + ' / ' + total;
+    } catch {
+      document.getElementById('userStatsText').textContent = 'No tasks logged yet.';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CALTHI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111'/><path d='M9 16h14M18 11l5 5-5 5' stroke='%23ffe20b' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <button type="button" id="menuBtn" class="menu-btn" aria-label="Menu">☰</button>
+
+  <div class="wp-controls">
+    <button type="button" id="wpBtn" class="wp-btn" title="Change Wallpaper">🖼 Wallpaper</button>
+    <button type="button" id="wpClearBtn" class="wp-clear-btn" title="Reset Background" style="display: none;">✕</button>
+    <input type="file" id="wpInput" accept="image/*" style="display: none;">
+  </div>
+
+  <div id="menuBackdrop" class="menu-backdrop"></div>
+  <aside id="sideMenu" class="side-menu">
+    <div class="side-head">
+      <span class="side-title">CALTHI</span>
+      <button type="button" id="closeMenuBtn" class="side-close">✕</button>
+    </div>
+    <nav class="side-nav">
+      <a href="index.html">Home</a>
+      <a href="account.html">Account</a>
+      <a href="user.html">User</a>
+      <a href="aboutus.html">About Us</a>
+      <a href="downloadapp.html">Download App <span class="badge">Coming Soon</span></a>
+    </nav>
+  </aside>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">BY THE INDIAN FOR THE WORLD</p>
+      <p id="headerUser" class="header-user" style="display: none;"></p>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label for="datePicker">Working Date</label>
+        <input type="date" id="datePicker" min="2020-01-01" max="2099-12-31">
+      </div>
+      <div class="col">
+        <label>&nbsp;</label>
+        <button type="button" id="openCalBtn" class="cal-toggle-btn">Open Calendar</button>
+      </div>
+      <div class="col">
+        <label for="deadlinePicker">Deadline (Optional)</label>
+        <input type="date" id="deadlinePicker" min="2020-01-01" max="2099-12-31">
+      </div>
+    </div>
+
+    <div id="calPanel" class="cal-panel">
+      <div class="cal-nav">
+        <button type="button" id="prevMonthBtn">◀</button>
+        <span id="calMonthTitle" class="cal-month-title"></span>
+        <button type="button" id="nextMonthBtn">▶</button>
+      </div>
+      <div class="cal-weekdays">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div id="calDays" class="cal-days"></div>
+    </div>
+
+    <div class="row">
+      <input id="taskInput" placeholder="Add task, chapter, or item..." style="flex: 3;">
+      <input id="hrsInput" type="number" min="0" max="23" value="0" title="Hours" placeholder="H" style="flex: 0.7; text-align: center;">
+      <input id="minsInput" type="number" min="0" max="59" value="25" title="Minutes" placeholder="M" style="flex: 0.7; text-align: center;">
+      <input id="secsInput" type="number" min="0" max="59" value="0" title="Seconds" placeholder="S" style="flex: 0.7; text-align: center;">
+      <button id="addBtn" style="flex: 1;">Add</button>
+    </div>
+
+    <div class="action-bar">
+      <button id="missBtn" class="miss-btn">Missed Today → Shift to Next Day</button>
+      <button id="copyAllBtn" class="copy-all-btn" type="button">Copy Day Plan</button>
+    </div>
+
+    <div id="warnBox" class="warn"></div>
+    <ul id="list"></ul>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

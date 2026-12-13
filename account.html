@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account — CALTHI</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">BY THE INDIAN FOR THE WORLD</p>
+    </div>
+
+    <a href="index.html" class="ext-link" style="margin-bottom: 16px; display: inline-block;">← Back to Home</a>
+
+    <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0 0 12px;">Account</h2>
+
+    <div class="privacy-note">
+      <span class="info-icon">i</span>
+      <span>Do not enter your email address. Use a nickname or study alias only.</span>
+    </div>
+
+    <label for="aliasInput">Display Nickname</label>
+    <input id="aliasInput" placeholder="e.g., Arjun_JEE">
+    <button type="button" id="saveAliasBtn" style="margin-top: 10px;">Save Nickname</button>
+    <p id="aliasStatus" class="slide-hint"></p>
+  </div>
+
+  <script>
+    const ALIAS_KEY = 'calthi_alias';
+    const aliasInput = document.getElementById('aliasInput');
+    const saveAliasBtn = document.getElementById('saveAliasBtn');
+    const aliasStatus = document.getElementById('aliasStatus');
+
+    aliasInput.value = localStorage.getItem(ALIAS_KEY) || '';
+
+    saveAliasBtn.onclick = () => {
+      const val = aliasInput.value.trim();
+      if (val.includes('@')) {
+        aliasStatus.style.color = '#ff9e75';
+        aliasStatus.textContent = 'Please remove "@" — do not enter an email address.';
+        return;
+      }
+      localStorage.setItem(ALIAS_KEY, val);
+      aliasStatus.style.color = '#86efac';
+      aliasStatus.textContent = val ? 'Saved nickname: ' + val : 'Nickname cleared.';
+    };
+  </script>
+</body>
+</html>
