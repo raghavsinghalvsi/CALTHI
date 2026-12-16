@@ -443,7 +443,6 @@ saveAliasBtn.onclick = () => {
   aliasStatus.textContent = val ? 'Saved nickname: ' + val : 'Nickname cleared.';
 };
 
-const wpBtn = el('wpBtn');
 const wpClearBtn = el('wpClearBtn');
 const wpInput = el('wpInput');
 let currentWpUrl: string | null = null;
@@ -465,8 +464,7 @@ async function applySavedWallpaper() {
   } catch {}
 }
 
-if (wpBtn && wpInput) {
-  wpBtn.onclick = () => wpInput.click();
+if (wpInput) {
   wpInput.onchange = async () => {
     const file = wpInput.files && wpInput.files[0];
     if (!file) return;
