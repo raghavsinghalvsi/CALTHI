@@ -393,3 +393,110 @@ body.has-wallpaper .empty {
   overflow: hidden;
   pointer-events: none;
 }
+/* Ask AI Inside Note Box & 3-Model Comparison */
+.note-editor-wrap {
+  position: relative;
+  width: 100%;
+}
+.note-editor-wrap .task-notes-box {
+  padding-bottom: 38px;
+}
+.ask-ai-inside-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+  width: auto;
+  background: #ffe20b;
+  color: #000;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.ai-compare-wrap {
+  margin-top: 10px;
+  display: none;
+}
+.ai-compare-wrap.open { display: block; }
+.ai-prompt-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ai-prompt-row input {
+  padding: 7px 10px;
+  font-size: 0.82rem;
+}
+.ai-prompt-row button {
+  width: auto;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.ai-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .ai-grid { grid-template-columns: 1fr; }
+}
+.ai-col {
+  background: #0d0d0d;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 150px;
+}
+.ai-col.best-pick {
+  border-color: #ffe20b;
+  box-shadow: 0 0 0 1px rgba(255, 226, 11, 0.25);
+}
+.ai-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #ffe20b;
+}
+.best-tag {
+  background: #272206;
+  color: #ffe20b;
+  border: 1px solid #ffe20b;
+  font-size: 0.62rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.ai-col-text {
+  color: #e5e5e5;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  flex: 1;
+  margin-bottom: 8px;
+}
+.ai-col-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.write-note-btn {
+  width: auto;
+  background: #1c2419;
+  color: #86efac;
+  border: 1px solid #2e4028;
+  padding: 4px 8px;
+  font-size: 0.7rem;
+  border-radius: 5px;
+}
+.write-note-btn:hover {
+  border-color: #86efac;
+}

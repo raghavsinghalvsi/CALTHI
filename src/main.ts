@@ -254,32 +254,8 @@ function render() {
 
     const resetBtn = document.createElement('button'); resetBtn.className = 't-btn t-reset'; resetBtn.textContent = '↺';
     resetBtn.onclick = () => { if (isRunning) stopActiveTimer(); item.remSec = item.totalSec; save(); render(); };
-    const noteBtn = document.createElement('button'); noteBtn.className = 't-btn note-btn'; noteBtn.textContent = item.notes.trim() ? 'Notes •' : 'Notes';
-    const docBtn = document.createElement('button'); docBtn.className = 't-btn doc-btn'; docBtn.textContent = item.docs.length ? 'Docs (' + item.docs.length + ')' : 'Docs';
-    const copyBtn = document.createElement('button'); copyBtn.className = 't-btn copy-btn'; copyBtn.textContent = 'Copy';
-    copyBtn.onclick = () => copyText(item.notes.trim() ? item.name + '\n' + item.notes.trim() : item.name, '"' + item.name + '"');
-    const del = document.createElement('button'); del.className = 'del-btn'; del.textContent = '✕';
-    del.onclick = async () => { if (isRunning) stopActiveTimer(); for (const d of item.docs) await deleteDocFile(d.id).catch(() => {}); items.splice(idx, 1); save(); render(); };
 
-    const noteDrawer = document.createElement('div'); noteDrawer.className = 'drawer';
-    const notesBox = document.createElement('textarea'); notesBox.className = 'task-notes-box'; notesBox.placeholder = 'Write anything for this task...'; notesBox.value = item.notes;
-    notesBox.oninput = () => { item.notes = notesBox.value; noteBtn.textContent = notesBox.value.trim() ? 'Notes •' : 'Notes'; save(); };
-    noteDrawer.appendChild(notesBox);
-
-    const docDrawer = document.createElement('div'); docDrawer.className = 'drawer';
-    const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.multiple = true; fileInput.style.display = 'none';
-    const uploadLabel = document.createElement('label'); uploadLabel.className = 'doc-upload-label'; uploadLabel.textContent = '+ Attach Any Doc (PDF, Image, Word, Notes...)';
-    uploadLabel.onclick = () => fileInput.click();
-    fileInput.onchange = async () => {
-      const files = fileInput.files ? Array.from(fileInput.files) : new Array();
-      for (const f of files) {
-        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-        await putDocFile({ id, name: f.name, type: f.type, size: f.size, blob: f });
-        item.docs.push({ id, name: f.name, size: f.size });
-      }
-      fileInput.value = ''; save(); render();
-    };
-    docDrawer.append(uploadLabel, fileInput);
+    right.append(hmsGroup, clock, toggleBtn, resetBtn);
 
     item.docs.forEach((docMeta: DocMeta, dIdx: number) => {
       const row = document.createElement('div'); row.className = 'doc-item';
@@ -291,13 +267,13 @@ function render() {
       dlBtn.onclick = async () => { const rec = await getDocFile(docMeta.id); if (!rec) return; const url = URL.createObjectURL(rec.blob); const a = document.createElement('a'); a.href = url; a.download = rec.name; a.click(); URL.revokeObjectURL(url); };
       const rmBtn = document.createElement('button'); rmBtn.type = 'button'; rmBtn.className = 'del-btn'; rmBtn.textContent = '✕';
       rmBtn.onclick = async () => { await deleteDocFile(docMeta.id).catch(() => {}); item.docs.splice(dIdx, 1); save(); render(); };
-      actions.append(openBtn, dlBtn, rmBtn); row.append(nameSpan, actions); docDrawer.appendChild(row);
+      actions.append(openBtn, dlBtn, rmBtn);
+      row.append(nameSpan, actions);
+      li.append(row);
     });
 
-    noteBtn.onclick = () => { docDrawer.classList.remove('open'); noteDrawer.classList.toggle('open'); };
-    docBtn.onclick = () => { noteDrawer.classList.remove('open'); docDrawer.classList.toggle('open'); };
-    right.append(hmsGroup, clock, toggleBtn, resetBtn, noteBtn, docBtn, copyBtn, del);
-    li.append(left, right, noteDrawer, docDrawer); listEl.appendChild(li);
+    li.append(left, right);
+    listEl.appendChild(li);
   });
 }
 function addItem() {
@@ -485,7 +461,117 @@ if (wpClearBtn) {
 
 applySavedWallpaper();
 
+    const aiGrid = el('aiGrid');
+    const promptInput = el('promptInput');
+    const runAiBtn = el('runAiBtn');
+    const notesBox = el('notesBox');
+    const noteBtn = el('noteBtn');
+
+    function getCurrentAIItem() {
+      const curItems: any[] = Array.isArray(state.days[datePicker.value]) ? state.days[datePicker.value] : [];
+      return curItems.find((currentItem: any) => !currentItem.done) || curItems[0] || null;
+    }
+
+    runAiBtn.onclick = async () => {
+      const currentItem = getCurrentAIItem();
+      const q = promptInput.value.trim() || currentItem?.name || '';
+      if (!q) {
+        showWarning('Add a task or enter a prompt to compare AIs.');
+        return;
+      }
+      runAiBtn.disabled = true;
+      runAiBtn.textContent = 'Comparing...';
+      aiGrid.innerHTML = '';
+
+      const cards = AI_MODELS.map(m => {
+        const col = document.createElement('div');
+        col.className = 'ai-col';
+        const head = document.createElement('div');
+        head.className = 'ai-col-head';
+        head.innerHTML = '<span>' + m.label + '</span>';
+        const body = document.createElement('div');
+        body.className = 'ai-col-text';
+        body.textContent = 'Thinking...';
+        const foot = document.createElement('div');
+        foot.className = 'ai-col-foot';
+        col.append(head, body, foot);
+        aiGrid.appendChild(col);
+        return { model: m, col, head, body, foot, ok: false, text: '', ms: 99999 };
+      });
+
+      await Promise.all(
+        cards.map(async c => {
+          try {
+            const res = await querySingleModel(c.model, q);
+            c.ok = true;
+            c.text = res.text;
+            c.ms = res.ms;
+            c.body.textContent = res.text;
+
+            const writeBtn = document.createElement('button');
+            writeBtn.type = 'button';
+            writeBtn.className = 'write-note-btn';
+            writeBtn.textContent = 'Write in Note';
+            writeBtn.onclick = () => {
+              const currentItem = getCurrentAIItem();
+              if (!currentItem) {
+                showWarning('Add a task before saving AI notes.');
+                return;
+              }
+              const header = '[' + c.model.label + ']\n';
+              currentItem.notes = (currentItem.notes.trim() ? currentItem.notes.trim() + '\n\n' : '') + header + c.text;
+              notesBox.value = currentItem.notes;
+              noteBtn.textContent = currentItem.notes.trim() ? 'Notes •' : 'Notes';
+              save();
+              showWarning('Added ' + c.model.label + ' answer to notes!');
+            };
+            c.foot.appendChild(writeBtn);
+          } catch (err: any) {
+            c.body.textContent = 'Error: ' + (err.message || 'Failed');
+          }
+        })
+      );
+
+      const valid = cards.filter(c => c.ok && c.text.length > 20);
+      if (valid.length > 0) {
+        valid.sort((a, b) => (b.text.length / Math.max(b.ms, 400)) - (a.text.length / Math.max(a.ms, 400)));
+        const winner = valid[0];
+        winner.col.classList.add('best-pick');
+        const tag = document.createElement('span');
+        tag.className = 'best-tag';
+        tag.textContent = '★ Best Pick';
+        winner.head.appendChild(tag);
+      }
+
+      runAiBtn.disabled = false;
+      runAiBtn.textContent = 'Compare AIs';
+    };
+
+declare const puter: any;
+
+const AI_MODELS = [
+  { id: 'google/gemini-2.0-flash-001', label: 'Gemini 2.0 Flash' },
+  { id: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B' },
+  { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3' }
+];
+
+async function querySingleModel(model: { id: string; label: string }, prompt: string) {
+  const start = performance.now();
+  if (typeof puter === 'undefined' || !puter?.ai?.chat) {
+    throw new Error('AI engine loading — refresh once and try again.');
+  }
+  const fullPrompt =
+    'You are a concise, helpful study assistant for students. Give clear, structured points:\n\n' + prompt;
+
+  const res = await puter.ai.chat(fullPrompt, { model: model.id });
+  const ms = Math.round(performance.now() - start);
+  const text =
+    typeof res === 'string'
+      ? res.trim()
+      : (res?.message?.content || res?.toString() || '').trim();
+
+  return { text: text || 'No response.', ms };
+}
+
 
 render();
-
-           render();
