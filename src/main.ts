@@ -455,53 +455,38 @@ async function applySavedWallpaper() {
     if (!rec || !rec.blob) {
       document.body.style.backgroundImage = '';
       document.body.classList.remove('has-wallpaper');
-      wpClearBtn.style.display = 'none';
+      if (wpClearBtn) wpClearBtn.style.display = 'none';
       return;
     }
     currentWpUrl = URL.createObjectURL(rec.blob);
     document.body.style.backgroundImage = 'url("' + currentWpUrl + '")';
     document.body.classList.add('has-wallpaper');
-    wpClearBtn.style.display = 'inline-block';
+    if (wpClearBtn) wpClearBtn.style.display = 'inline-block';
   } catch {}
 }
-if (saveAliasBtn && aliasInput) {
-  saveAliasBtn.onclick = () => {
-    const val = aliasInput.value.trim();
-    if (val.includes('@')) {
-      if (aliasStatus) {
-        aliasStatus.style.color = '#ff9e75';
-        aliasStatus.textContent = 'Please remove "@" — do not enter an email address.';
-      }
-      return;
-    }
-    localStorage.setItem(ALIAS_KEY, val);
-    syncHeaderAlias();
-    if (aliasStatus) {
-      aliasStatus.style.color = '#86efac';
-      aliasStatus.textContent = val ? 'Saved nickname: ' + val : 'Nickname cleared.';
-    }
+
+if (wpBtn && wpInput) {
+  wpBtn.onclick = () => wpInput.click();
+  wpInput.onchange = async () => {
+    const file = wpInput.files && wpInput.files[0];
+    if (!file) return;
+    await putDocFile({ id: 'calthi_wallpaper', name: file.name, type: file.type, size: file.size, blob: file });
+    wpInput.value = '';
+    await applySavedWallpaper();
+    showWarning('Wallpaper updated!');
   };
 }
 
-
-wpBtn.onclick = () => wpInput.click();
-
-wpInput.onchange = async () => {
-  const file = wpInput.files && wpInput.files[0];
-  if (!file) return;
-  await putDocFile({ id: 'calthi_wallpaper', name: file.name, type: file.type, size: file.size, blob: file });
-  wpInput.value = '';
-  await applySavedWallpaper();
-  showWarning('Wallpaper updated!');
-};
-
-wpClearBtn.onclick = async () => {
-  await deleteDocFile('calthi_wallpaper').catch(() => {});
-  await applySavedWallpaper();
-  showWarning('Wallpaper reset to default black.');
-};
+if (wpClearBtn) {
+  wpClearBtn.onclick = async () => {
+    await deleteDocFile('calthi_wallpaper').catch(() => {});
+    await applySavedWallpaper();
+    showWarning('Wallpaper reset to default black.');
+  };
+}
 
 applySavedWallpaper();
+
 
 render();
 
