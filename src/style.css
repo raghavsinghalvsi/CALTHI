@@ -537,14 +537,14 @@ body.has-wallpaper .empty {
   position: relative;
 }
 .plan-card.featured {
-  border-color: #ffe20b;
+  border-color: #554d15;
   box-shadow: 0 0 0 1px rgba(255, 226, 11, 0.25);
 }
 .plan-badge {
   display: inline-block;
   background: #272206;
-  color: #ffe20b;
-  border: 1px solid #ffe20b;
+  color: #554d15;
+  border: 1px solid #554d15;
   font-size: 0.68rem;
   font-weight: 800;
   padding: 2px 8px;
@@ -558,7 +558,7 @@ body.has-wallpaper .empty {
   margin-bottom: 4px;
 }
 .plan-name {
-  color: #ffe20b;
+  color: #554d15;
   font-size: 1.05rem;
   font-weight: 800;
 }
@@ -590,7 +590,7 @@ body.has-wallpaper .empty {
   text-align: center;
   text-decoration: none;
   background: #222;
-  color: #ffe20b;
+  color: #554d15;
   border: 1px solid #3a3a3a;
   padding: 9px 12px;
   border-radius: 8px;
@@ -599,9 +599,9 @@ body.has-wallpaper .empty {
   cursor: pointer;
 }
 .plan-btn.primary {
-  background: #ffe20b;
+  background: #554d15;
   color: #000;
-  border-color: #ffe20b;
+  border-color: #554d15;
 }
 .addons-grid {
   display: grid;
@@ -622,7 +622,7 @@ body.has-wallpaper .empty {
   gap: 10px;
 }
 .addon-price {
-  color: #ffe20b;
+  color: #554d15;
   font-size: 1.1rem;
   font-weight: 800;
   white-space: nowrap;
