@@ -454,7 +454,7 @@ body.has-wallpaper .empty {
   min-height: 150px;
 }
 .ai-col.best-pick {
-  border-color: #ffe20b;
+  border-color: #665d1a;
   box-shadow: 0 0 0 1px rgba(255, 226, 11, 0.25);
 }
 .ai-col-head {
@@ -465,7 +465,7 @@ body.has-wallpaper .empty {
   margin-bottom: 6px;
   font-size: 0.74rem;
   font-weight: 800;
-  color: #ffe20b;
+  color: #59500c;
 }
 .best-tag {
   background: #272206;
@@ -499,4 +499,27 @@ body.has-wallpaper .empty {
 }
 .write-note-btn:hover {
   border-color: #86efac;
+}
+/* How to Use Guide Cards */
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.guide-card {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.guide-card h3 {
+  color: #554d15;
+  font-size: 0.95rem;
+  margin: 0 0 6px;
+}
+.guide-card p {
+  color: #ddd;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  margin: 0;
 }

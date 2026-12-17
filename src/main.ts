@@ -120,10 +120,11 @@ async function deleteDocFile(id: string) {
 }
 
 const AI_MODELS = [
-  { id: 'google/gemini-2.0-flash-001', label: 'Gemini 2.0 Flash' },
-  { id: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B' },
-  { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3' }
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  { id: 'gpt-4o-mini', label: 'GPT-4o Mini' },
+  { id: 'deepseek-chat', label: 'DeepSeek V3' }
 ];
+
 
 async function querySingleModel(model: { id: string; label: string }, prompt: string) {
   const start = performance.now();
