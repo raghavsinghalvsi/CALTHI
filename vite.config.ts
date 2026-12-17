@@ -6,6 +6,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
+        howtouse: 'howtouse.html',
+        plans: 'plans.html',
         account: 'account.html',
         user: 'user.html',
         aboutus: 'aboutus.html',
@@ -14,3 +16,4 @@ export default defineConfig({
     }
   }
 });
+

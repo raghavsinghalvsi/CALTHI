@@ -523,3 +523,107 @@ body.has-wallpaper .empty {
   line-height: 1.5;
   margin: 0;
 }
+/* Plans & Add-Ons Page */
+.plans-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.plan-card {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  position: relative;
+}
+.plan-card.featured {
+  border-color: #ffe20b;
+  box-shadow: 0 0 0 1px rgba(255, 226, 11, 0.25);
+}
+.plan-badge {
+  display: inline-block;
+  background: #272206;
+  color: #ffe20b;
+  border: 1px solid #ffe20b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.plan-name {
+  color: #ffe20b;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.plan-price {
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.plan-price small {
+  color: #999;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.plan-sub {
+  color: #aaa;
+  font-size: 0.8rem;
+  margin: 0 0 10px;
+}
+.plan-features {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: #e5e5e5;
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+.plan-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  background: #222;
+  color: #ffe20b;
+  border: 1px solid #3a3a3a;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.plan-btn.primary {
+  background: #ffe20b;
+  color: #000;
+  border-color: #ffe20b;
+}
+.addons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .addons-grid { grid-template-columns: 1fr; }
+}
+.addon-card {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.addon-price {
+  color: #ffe20b;
+  font-size: 1.1rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
