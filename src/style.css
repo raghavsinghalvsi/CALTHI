@@ -650,7 +650,7 @@ body.has-wallpaper .empty {
 }
 .compare-table th {
   background: #101010;
-  color: #ffe20b;
+  color: #675d0f;
   font-weight: 800;
   font-size: 0.82rem;
 }
@@ -680,4 +680,25 @@ body.has-wallpaper .empty {
 .crs {
   color: #666;
   font-weight: 700;
+}
+/* What Makes Us Different Section */
+.diff-section {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid #242424;
+}
+.diff-heading {
+  color: #675d0f;
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+.diff-sub {
+  color: #aaa;
+  font-size: 0.78rem;
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+.diff-table {
+  min-width: 560px; /* Keeps all 7 columns clean and horizontally scrollable on phones */
 }
