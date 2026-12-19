@@ -1,6 +1,6 @@
 
 
-declare const puter: any;
+const AI_WORKER_URL = 'https://' + 'calthi.raghavsinghalff1214.workers.dev/';
 
 interface DocMeta {
   id: string;
@@ -75,6 +75,7 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
 }
+
 function openDocDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
@@ -118,31 +119,71 @@ async function deleteDocFile(id: string) {
     tx.onerror = () => reject(tx.error);
   });
 }
-
 const AI_MODELS = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-  { id: 'gpt-4o-mini', label: 'GPT-4o Mini' },
-  { id: 'deepseek-chat', label: 'DeepSeek V3' }
+  { id: 'sarvam-105b', label: 'Sarvam 105B 🇮🇳', provider: 'sarvam' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', provider: 'gemini' },
+  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', provider: 'gemini' },
+  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra (NVIDIA)', provider: 'nvidia' },
+  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Groq)', provider: 'groq' },
+  { id: 'kyutai/helium-1-preview-2b', label: 'hugging face', provider: 'huggingface.co' },
+ { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B (NVIDIA)', provider: 'nvidia' },
 ];
 
-
-async function querySingleModel(model: { id: string; label: string }, prompt: string) {
+async function querySingleModel(model: { id: string; label: string; provider: string }, prompt: string) {
   const start = performance.now();
-  if (typeof puter === 'undefined' || !puter?.ai?.chat) {
-    throw new Error('AI engine loading — refresh once and try again.');
-  }
-  const fullPrompt =
-    'You are a concise, helpful study assistant for students. Give clear, structured points:\n\n' + prompt;
+  const sysPrompt =
+    'You are a helpful study assistant. Give a direct, simple, plain-text answer without markdown ** stars or grammar critiques so the student can save it directly into notes.';
 
-  const res = await puter.ai.chat(fullPrompt, { model: model.id });
+  const payload =
+    model.provider === 'gemini'
+      ? { provider: 'gemini', model: model.id, prompt: sysPrompt + '\n\n' + prompt }
+      : {
+          provider: model.provider,
+          model: model.id,
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: prompt }
+          ]
+        };
+
+  const res = await fetch(AI_WORKER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json();
   const ms = Math.round(performance.now() - start);
-  const text =
-    typeof res === 'string'
-      ? res.trim()
-      : (res?.message?.content || res?.toString() || '').trim();
-
-  return { text: text || 'No response.', ms };
+  if (!res.ok) throw new Error(data?.error?.message || model.label + ' request failed');
+  const text = (data?.reply || '').trim();
+  if (!text) throw new Error('Empty reply from ' + model.label);
+  return { text, ms };
 }
+
+async function generateTaskImage(prompt: string): Promise<{ dataUrl: string; mimeType: string }> {
+  const res = await fetch(AI_WORKER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      provider: 'gemini-image',
+      prompt:
+        'High-resolution, sharp, clean 3D educational illustration, clear lighting, minimalist dark studio background, no distorted text: ' +
+        prompt
+    })
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || 'Image generation failed');
+  if (!data?.base64) throw new Error('Empty image response');
+
+  const mimeType = data.mimeType || 'image/png';
+  return {
+    dataUrl: `data:${mimeType};base64,${data.base64}`,
+    mimeType
+  };
+}
+
+
 function loadState(): AppState {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -255,6 +296,7 @@ function renderCalendar() {
     calDays.appendChild(btn);
   }
 }
+
 function render() {
   if (!listEl || !datePicker) return;
   const date = datePicker.value || localTodayStr();
@@ -381,7 +423,7 @@ function render() {
 
     const notesBox = document.createElement('textarea');
     notesBox.className = 'task-notes-box';
-    notesBox.placeholder = 'Write notes, formulas, links — or click Ask AI inside...';
+    notesBox.placeholder = 'Write notes, formulas, or a question — then click Ask AI inside...';
     notesBox.value = item.notes;
     notesBox.oninput = () => {
       item.notes = notesBox.value;
@@ -407,22 +449,95 @@ function render() {
     const promptRow = document.createElement('div');
     promptRow.className = 'ai-prompt-row';
     const promptInput = document.createElement('input');
-    promptInput.placeholder = 'Ask AI about "' + item.name + '"...';
-    promptInput.value = 'Explain and give a quick study plan for: ' + item.name;
+    promptInput.placeholder = 'Ask AI or describe a study diagram for "' + item.name + '"...';
+    promptInput.value = item.notes.trim()
+      ? 'Answer clearly based on my notes'
+      : 'Explain clearly with simple study notes for: ' + item.name;
+
     const runAiBtn = document.createElement('button');
     runAiBtn.type = 'button';
-    runAiBtn.textContent = 'Compare AIs';
-    promptRow.append(promptInput, runAiBtn);
+    runAiBtn.textContent = 'Compare 5 AIs';
+
+    const makeImgBtn = document.createElement('button');
+    makeImgBtn.type = 'button';
+    makeImgBtn.className = 't-btn note-btn';
+    makeImgBtn.textContent = '🎨 Create Photo';
+
+    promptRow.append(promptInput, runAiBtn, makeImgBtn);
+
+    const aiImgBox = document.createElement('div');
+    aiImgBox.style.marginBottom = '10px';
 
     const aiGrid = document.createElement('div');
     aiGrid.className = 'ai-grid';
-    aiWrap.append(promptRow, aiGrid);
+    aiWrap.append(promptRow, aiImgBox, aiGrid);
     noteDrawer.appendChild(aiWrap);
 
-    askAiBtn.onclick = () => aiWrap.classList.toggle('open');
+    askAiBtn.onclick = () => {
+      aiWrap.classList.toggle('open');
+      if (aiWrap.classList.contains('open')) {
+        promptInput.value = notesBox.value.trim()
+          ? 'Answer clearly based on my notes'
+          : 'Explain clearly with simple study notes for: ' + item.name;
+      }
+    };
 
-    runAiBtn.onclick = async () => {
+    makeImgBtn.onclick = async () => {
       const q = promptInput.value.trim() || item.name;
+      makeImgBtn.disabled = true;
+      makeImgBtn.textContent = 'Creating...';
+      aiImgBox.innerHTML =
+        '<div style="color:#aaa;font-size:0.8rem;">Generating study photo / diagram...</div>';
+
+      try {
+        const { dataUrl, mimeType } = await generateTaskImage(q);
+
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.alt = q;
+        img.style.maxWidth = '100%';
+        img.style.maxHeight = '320px';
+        img.style.borderRadius = '8px';
+        img.style.border = '1px solid #333';
+        img.style.display = 'block';
+
+        const saveToTaskBtn = document.createElement('button');
+        saveToTaskBtn.type = 'button';
+        saveToTaskBtn.className = 'write-note-btn';
+        saveToTaskBtn.style.marginTop = '8px';
+        saveToTaskBtn.textContent = '+ Save Photo to Task Files';
+        saveToTaskBtn.onclick = async () => {
+          const byteStr = atob(dataUrl.split(',')[1]);
+          const bytes = new Uint8Array(byteStr.length);
+          for (let i = 0; i < byteStr.length; i++) bytes[i] = byteStr.charCodeAt(i);
+          const blob = new Blob([bytes], { type: mimeType });
+
+          const id = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          const fileName = 'AI_' + item.name.slice(0, 15).replace(/\s+/g, '_') + '.png';
+          await putDocFile({ id, name: fileName, type: mimeType, size: blob.size, blob });
+          item.docs.push({ id, name: fileName, size: blob.size });
+          save();
+          render();
+          showWarning('Saved AI photo to task files!');
+        };
+
+        aiImgBox.innerHTML = '';
+        aiImgBox.append(img, saveToTaskBtn);
+      } catch (err: any) {
+        aiImgBox.innerHTML =
+          '<div style="color:#ff580b;font-size:0.8rem;">Error: ' + (err.message || 'Image failed') + '</div>';
+      } finally {
+        makeImgBtn.disabled = false;
+        makeImgBtn.textContent = '🎨 Create Photo';
+      }
+    };
+    runAiBtn.onclick = async () => {
+      const userQuestion = promptInput.value.trim() || ('Explain clearly for: ' + item.name);
+      const savedNotes = notesBox.value.trim();
+      const q = savedNotes
+        ? `Topic: ${item.name}\nNotes / Question written by student:\n${savedNotes}\n\nRequest: ${userQuestion}\n\nRule: Do NOT grade or critique grammar/spelling. Directly answer the student's question or expand the topic in simple, clean, plain-text study notes ready to save into a notebook.`
+        : `Topic: ${item.name}\nRequest: ${userQuestion}\n\nRule: Give a direct, simple, plain-text answer ready to save as study notes.`;
+
       runAiBtn.disabled = true;
       runAiBtn.textContent = 'Comparing...';
       aiGrid.innerHTML = '';
@@ -483,7 +598,7 @@ function render() {
       }
 
       runAiBtn.disabled = false;
-      runAiBtn.textContent = 'Compare AIs';
+      runAiBtn.textContent = 'Compare 5 AIs';
     };
 
     const fileInput = document.createElement('input');
@@ -566,7 +681,7 @@ function render() {
 
       noteDrawer.appendChild(docList);
     }
-
+ 
     noteBtn.onclick = () => noteDrawer.classList.toggle('open');
 
     right.append(hmsGroup, clock, toggleBtn, resetBtn, noteBtn, copyBtn, del);
@@ -702,7 +817,6 @@ if (copyAllBtn) {
   };
 }
 
-// Left Slide-Out Menu & Header Nickname
 const menuBtn = el('menuBtn');
 const sideMenu = el('sideMenu');
 const menuBackdrop = el('menuBackdrop');
@@ -730,7 +844,6 @@ if (headerUser) {
   }
 }
 
-// Top-Right Transparent Wallpaper Picker
 const wpClearBtn = el('wpClearBtn');
 const wpInput = el('wpInput');
 let currentWpUrl: string | null = null;
