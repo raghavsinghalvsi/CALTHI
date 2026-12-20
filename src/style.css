@@ -979,4 +979,120 @@ body.light-mode .del-modal-check {
   justify-content: flex-end;
   gap: 8px;
 }
+/* ==========================================================================
+   MOBILE RESPONSIVENESS & LIGHT MODE POLISH
+   ========================================================================== */
+
+/* 1. Prevent horizontal overflow & stop top-right bar from blocking header on phones */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding-top: 52px; /* Leaves clean space above header for Light/Wallpaper buttons */
+  }
+  .wp-bar {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+  .wp-btn {
+    padding: 5px 8px;
+    font-size: 0.7rem;
+  }
+  .app {
+    width: 100%;
+    padding: 0 12px 28px;
+    box-sizing: border-box;
+  }
+  .header .name {
+    font-size: 1.75rem;
+  }
+  /* Stack date pickers & task action buttons cleanly on small screens */
+  .row, .controls, .task-right {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .t-btn {
+    padding: 6px 8px;
+    font-size: 0.74rem;
+  }
+}
+
+/* 2. Sticky First Column in Comparison Tables so Category Names Never Disappear on Scroll */
+.compare-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.compare-table th:first-child,
+.compare-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 135px;
+  max-width: 155px;
+  background: #141414;
+  border-right: 1px solid #2e2e2e;
+  white-space: normal;
+  line-height: 1.3;
+}
+.compare-table thead th:first-child {
+  background: #101010;
+  z-index: 4;
+}
+
+/* 3. Light Mode Sticky Column + Calendar, Copy Plan & Hyperlinks (.html, .insta, .yt) */
+body.light-mode .compare-table th:first-child,
+body.light-mode .compare-table td:first-child {
+  background: #ffffff;
+  color: #141414;
+  border-right: 1px solid #dcd7c9;
+}
+body.light-mode .compare-table thead th:first-child {
+  background: #f0ede4;
+  color: #9a7200;
+}
+
+/* Calendar button, Copy Day Plan button & secondary buttons in Light Mode */
+body.light-mode #openCalBtn,
+body.light-mode #copyAllBtn,
+body.light-mode #prevMonthBtn,
+body.light-mode #nextMonthBtn,
+body.light-mode .copy-btn,
+body.light-mode .t-reset {
+  background: #f0ede4;
+  color: #141414;
+  border: 1px solid #cfc9ba;
+}
+body.light-mode #openCalBtn:hover,
+body.light-mode #copyAllBtn:hover,
+body.light-mode .copy-btn:hover {
+  border-color: #9a7200;
+  color: #9a7200;
+}
+body.light-mode .cal-month-title,
+body.light-mode .cal-weekdays span {
+  color: #141414;
+}
+body.light-mode .cal-day.today {
+  border-color: #9a7200;
+  color: #9a7200;
+}
+
+/* All Hyperlinks (.html, Instagram, YouTube, Back to Home, Footer links) in Light Mode */
+body.light-mode a,
+body.light-mode .ext-link,
+body.light-mode .social-links a,
+body.light-mode footer a {
+  color: #8a6400;
+  font-weight: 700;
+}
+body.light-mode a:hover,
+body.light-mode .ext-link:hover {
+  color: #000000;
+  text-decoration: underline;
+}
 
