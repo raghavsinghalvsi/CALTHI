@@ -12,10 +12,11 @@
 <body>
   <button type="button" id="menuBtn" class="menu-btn" aria-label="Menu">☰</button>
 
-  <div class="wp-controls">
-    <label for="wpInput" id="wpBtn" class="wp-btn" title="Change Wallpaper">🖼 Wallpaper</label>
-    <button type="button" id="wpClearBtn" class="wp-clear-btn" title="Reset Background" style="display: none;">✕</button>
-    <input type="file" id="wpInput" accept="image/*" class="visually-hidden">
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+    <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
+    <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
+    <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
   </div>
 
 
@@ -27,7 +28,6 @@
     </div>
     <nav class="side-nav">
       <a href="index.html">Home</a>
-      <a href="howtouse.html">How to Use</a>
       <a href="plans.html">Plans</a>
       <a href="account.html">Account</a>
       <a href="user.html">User</a>
@@ -125,6 +125,8 @@
       </div>
     </div>
   </div>
+
+
       <!-- What Makes Us Different From Other Apps -->
     <section class="diff-section" aria-labelledby="diffTitle">
       <h2 id="diffTitle" class="diff-heading">What Makes Us Different From Other Apps</h2>
@@ -137,7 +139,7 @@
               <th>Feature</th>
               <th class="col-super">CALTHI™</th>
               <th>Notion</th>
-              <th>Todoist</th>
+             
               <th>Google Tasks</th>
               <th>TickTick</th>
               <th>ChatGPT</th>
@@ -148,7 +150,7 @@
               <td>Zero-Login (No Email / Signup)</td>
               <td class="col-super"><span class="chk">✓ Instant</span></td>
               <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
+              
               <td><span class="crs">✕</span></td>
               <td><span class="crs">✕</span></td>
               <td><span class="crs">✕</span></td>
@@ -157,7 +159,7 @@
               <td>1-Tap "Missed Today" Task Rollover</td>
               <td class="col-super"><span class="chk">✓ 1-Click</span></td>
               <td><span class="crs">✕ Manual</span></td>
-              <td><span class="crs">✕ Manual</span></td>
+              
               <td><span class="crs">✕ Manual</span></td>
               <td><span class="crs">✕ Manual</span></td>
               <td><span class="crs">✕</span></td>
@@ -166,7 +168,7 @@
               <td>Per-Task H:M:S Countdown Timer</td>
               <td class="col-super"><span class="chk">✓ Built-in</span></td>
               <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
+             
               <td><span class="crs">✕</span></td>
               <td>Pomodoro only</td>
               <td><span class="crs">✕</span></td>
@@ -175,7 +177,7 @@
               <td>Notes + Offline PDF/File Attachments Inside Task</td>
               <td class="col-super"><span class="chk">✓ Offline</span></td>
               <td>Cloud only</td>
-              <td>Paid plan</td>
+             
               <td><span class="crs">✕</span></td>
               <td>Paid plan</td>
               <td>No tasks</td>
@@ -184,7 +186,7 @@
               <td>Multi-AI Compare + 1-Tap "Write in Note"</td>
               <td class="col-super"><span class="chk">✓ 3+ AIs</span></td>
               <td>1 AI (~₹850/mo)</td>
-              <td><span class="crs">✕</span></td>
+              
               <td><span class="crs">✕</span></td>
               <td><span class="crs">✕</span></td>
               <td>1 AI only</td>
@@ -193,7 +195,7 @@
               <td>Built-in Indian AI (Sarvam AI 🇮🇳)</td>
               <td class="col-super"><span class="chk">✓ Free</span></td>
               <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
+             
               <td><span class="crs">✕</span></td>
               <td><span class="crs">✕</span></td>
               <td><span class="crs">✕</span></td>
@@ -202,7 +204,7 @@
               <td>Student Starting Price</td>
               <td class="col-super"><strong style="color: #675d0f;">₹0 (Pro ₹49)</strong></td>
               <td>₹0 / ₹850+ AI</td>
-              <td>₹0 / ₹350+</td>
+             
               <td>₹0 (Basic)</td>
               <td>₹0 / ₹250+</td>
               <td>₹0 / ₹1,650+</td>

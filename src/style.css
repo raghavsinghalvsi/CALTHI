@@ -320,23 +320,7 @@ li.done .task-text { text-decoration: line-through; color: #666; }
 .slide-hint { color: #86efac; font-size: 0.8rem; margin-top: 8px; }
 
 /* Top-Right Wallpaper & Transparent UI */
-.wp-controls {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  display: flex;
-  gap: 4px;
-  z-index: 20;
-}
-.wp-btn, .wp-clear-btn {
-  width: auto;
-  padding: 6px 10px;
-  background: #141414;
-  color: #908e2fab;
-  border: 1px solid #333;
-  font-size: 0.78rem;
-}
-.wp-clear-btn { color: #ff580b; padding: 6px 8px; }
+
 
 body.has-wallpaper {
   background-size: cover;
@@ -701,4 +685,114 @@ body.has-wallpaper .empty {
 }
 .diff-table {
   min-width: 560px; /* Keeps all 7 columns clean and horizontally scrollable on phones */
+}
+/* Light Mode Theme (body.light-mode) */
+body.light-mode {
+  background-color: #f6f5f0;
+  color: #141414;
+}
+body.light-mode .slogan,
+body.light-mode .empty,
+body.light-mode .diff-sub,
+body.light-mode .plan-sub,
+body.light-mode .slide-text {
+  color: #555;
+}
+body.light-mode .name,
+body.light-mode .diff-heading,
+body.light-mode .ai-col-head,
+body.light-mode .compare-table th {
+  color: #9a7200;
+}
+body.light-mode .wp-btn,
+body.light-mode .menu-btn,
+body.light-mode .side-menu {
+  background: #ffffff;
+  color: #141414;
+  border-color: #d4d0c5;
+}
+body.light-mode .side-nav a {
+  color: #222;
+  border-bottom-color: #e8e5dc;
+}
+body.light-mode .side-nav a:hover {
+  color: #9a7200;
+}
+body.light-mode input,
+body.light-mode textarea,
+body.light-mode select {
+  background: #ffffff;
+  color: #141414;
+  border-color: #cfc9ba;
+}
+body.light-mode #list li,
+body.light-mode .cal-panel,
+body.light-mode .compare-table-wrap,
+body.light-mode .plan-card,
+body.light-mode .addon-card,
+body.light-mode .guide-card {
+  background: #ffffff;
+  border-color: #dcd7c9;
+  color: #141414;
+}
+body.light-mode .t-btn,
+body.light-mode .doc-upload-label,
+body.light-mode .doc-item {
+  background: #f0ede4;
+  color: #141414;
+  border-color: #d4cec0;
+}
+body.light-mode .ai-col {
+  background: #faf8f2;
+  border-color: #dcd7c9;
+}
+body.light-mode .ai-col-text,
+body.light-mode .compare-table td,
+body.light-mode .compare-table th:first-child,
+body.light-mode .compare-table td:first-child {
+  color: #1a1a1a;
+  border-bottom-color: #eae6da;
+}
+body.light-mode .compare-table th {
+  background: #f0ede4;
+}
+body.light-mode .cal-day {
+  background: #f4f1e8;
+  color: #141414;
+}
+/* Top-Right Fixed Bar (Theme Toggle + Wallpaper) */
+.wp-bar {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wp-btn {
+  width: auto;
+  background: #161616;
+  color: #ffe20b;
+  border: 1px solid #333;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wp-btn:hover {
+  border-color: #ffe20b;
+}
+.wp-clear-btn {
+  width: auto;
+  background: #161616;
+  color: #ff580b;
+  border: 1px solid #333;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
 }

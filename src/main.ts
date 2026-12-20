@@ -884,5 +884,8 @@ if (wpClearBtn) {
   };
 }
 
+
+import './Theme';
+
 applySavedWallpaper();
 render();
