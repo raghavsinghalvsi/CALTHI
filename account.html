@@ -7,6 +7,10 @@
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+  </div>
+
   <div class="app">
     <div class="header">
       <h1 class="name">CALTHI</h1>
@@ -15,39 +19,136 @@
 
     <a href="index.html" class="ext-link" style="margin-bottom: 16px; display: inline-block;">← Back to Home</a>
 
-    <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0 0 12px;">Account</h2>
+    <h2 style="color: #443e0f; font-size: 1.2rem; margin: 0 0 8px;">Nickname &amp; Leaderboard Login</h2>
+    <p class="slide-text" style="margin-bottom: 14px;">
+      Claim a new nickname with a password, or enter your existing nickname + password to access your rank on any device.
+    </p>
 
-    <div class="privacy-note">
-      <span class="info-icon">i</span>
-      <span>Do not enter your email address. Use a nickname or study alias only.</span>
+    <div class="guide-card">
+      <label for="aliasInput" style="display:block; color:#443e0f; font-size:0.82rem; font-weight:700; margin-bottom:6px;">
+        Nickname (Max 22 characters)
+      </label>
+      <input id="aliasInput" type="text" maxlength="22" placeholder="e.g. Raghav_14">
+
+      <label for="aliasPassInput" style="display:block; color:#443e0f; font-size:0.82rem; font-weight:700; margin:12px 0 6px;">
+        Password (Protects your nickname)
+      </label>
+      <input id="aliasPassInput" type="password" placeholder="Min 4 characters">
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" id="saveAliasBtn">Claim / Login Nickname</button>
+        <button type="button" id="logoutAliasBtn" class="t-reset" style="width:auto; padding:0 14px;">Logout</button>
+      </div>
+
+      <p id="aliasStatus" class="slide-hint" style="margin-top:10px; font-size:0.82rem;"></p>
     </div>
-
-    <label for="aliasInput">Display Nickname</label>
-    <input id="aliasInput" placeholder="e.g., Arjun_JEE">
-    <button type="button" id="saveAliasBtn" style="margin-top: 10px;">Save Nickname</button>
-    <p id="aliasStatus" class="slide-hint"></p>
   </div>
 
-  <script>
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module">
+    const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
     const ALIAS_KEY = 'calthi_alias';
+    const PASS_KEY = 'calthi_alias_pass';
+
     const aliasInput = document.getElementById('aliasInput');
+    const aliasPassInput = document.getElementById('aliasPassInput');
     const saveAliasBtn = document.getElementById('saveAliasBtn');
+    const logoutAliasBtn = document.getElementById('logoutAliasBtn');
     const aliasStatus = document.getElementById('aliasStatus');
 
     aliasInput.value = localStorage.getItem(ALIAS_KEY) || '';
+    aliasPassInput.value = localStorage.getItem(PASS_KEY) || '';
 
-    saveAliasBtn.onclick = () => {
-      const val = aliasInput.value.trim();
-      if (val.includes('@')) {
-        aliasStatus.style.color = '#ff9e75';
-        aliasStatus.textContent = 'Please remove "@" — do not enter an email address.';
+    if (aliasInput.value && aliasPassInput.value) {
+      aliasStatus.style.color = '#86efac';
+      aliasStatus.textContent = 'Currently logged in as "' + aliasInput.value + '".';
+    }
+
+    saveAliasBtn.onclick = async () => {
+      const name = aliasInput.value.trim();
+      const password = aliasPassInput.value.trim();
+
+      if (!name || password.length < 4) {
+        aliasStatus.style.color = '#ff580b';
+        aliasStatus.textContent = 'Enter a nickname and at least a 4-character password.';
         return;
       }
-      localStorage.setItem(ALIAS_KEY, val);
-      aliasStatus.style.color = '#86efac';
-      aliasStatus.textContent = val ? 'Saved nickname: ' + val : 'Nickname cleared.';
+
+      saveAliasBtn.disabled = true;
+      saveAliasBtn.textContent = 'Checking...';
+
+      try {
+        const res = await fetch(WORKER_BASE + '/leaderboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, password, mins: 0, tasks: 0 })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          aliasStatus.style.color = '#ff580b';
+          aliasStatus.textContent = data?.error?.message || 'Wrong password for this nickname!';
+        } else {
+          localStorage.setItem(ALIAS_KEY, name);
+          localStorage.setItem(PASS_KEY, password);
+          aliasStatus.style.color = '#86efac';
+          aliasStatus.textContent = 'Success! Logged in as "' + name + '". Your focus time will now sync to the Leaderboard.';
+        }
+      } catch {
+        aliasStatus.style.color = '#ff580b';
+        aliasStatus.textContent = 'Could not reach server — check your Worker URL.';
+      } finally {
+        saveAliasBtn.disabled = false;
+        saveAliasBtn.textContent = 'Login / sign in Nickname';
+      }
     };
+
+    logoutAliasBtn.onclick = () => {
+      localStorage.removeItem(ALIAS_KEY);
+      localStorage.removeItem(PASS_KEY);
+      aliasInput.value = '';
+      aliasPassInput.value = '';
+      aliasStatus.style.color = '#aaa';
+      aliasStatus.textContent = 'Logged out on this device.';
+    };
+        const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
+    const delPrefText = document.getElementById('delPrefText');
+    const toggleDelWarnBtn = document.getElementById('toggleDelWarnBtn');
+
+    function refreshDelPrefUI() {
+      const isSkipped = localStorage.getItem(SKIP_DEL_WARN_KEY) === '1';
+      if (delPrefText) {
+        delPrefText.textContent = isSkipped
+          ? 'Currently OFF — tasks delete immediately without asking.'
+          : 'Currently ON — CALTHI asks for confirmation before deleting a task.';
+      }
+      if (toggleDelWarnBtn) {
+        toggleDelWarnBtn.textContent = isSkipped ? 'Turn Delete Warning Back ON' : 'Turn Delete Warning OFF';
+      }
+    }
+
+    if (toggleDelWarnBtn) {
+      toggleDelWarnBtn.onclick = () => {
+        const isSkipped = localStorage.getItem(SKIP_DEL_WARN_KEY) === '1';
+        if (isSkipped) {
+          localStorage.removeItem(SKIP_DEL_WARN_KEY);
+        } else {
+          localStorage.setItem(SKIP_DEL_WARN_KEY, '1');
+        }
+        refreshDelPrefUI();
+      };
+    }
+
+    refreshDelPrefUI();
+
   </script>
-   <script type="module" src="/src/Theme.ts"></script>
+      <div class="guide-card" style="margin-top: 14px;">
+      <h3 style="margin: 0 0 6px;">Task Delete Warning</h3>
+      <p id="delPrefText" style="margin-bottom: 10px;">Checking current setting...</p>
+      <button type="button" id="toggleDelWarnBtn" class="t-btn" style="width: auto; padding: 8px 14px;">
+        Reset Delete Warning
+      </button>
+    </div>
+
 </body>
 </html>

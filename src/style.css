@@ -467,6 +467,9 @@ body.has-wallpaper .empty {
   word-break: break-word;
   flex: 1;
   margin-bottom: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  white-space: pre-wrap;
 }
 .ai-col-foot {
   display: flex;
@@ -773,7 +776,7 @@ body.light-mode .cal-day {
 .wp-btn {
   width: auto;
   background: #161616;
-  color: #ffe20b;
+  color: #443e0f;
   border: 1px solid #333;
   padding: 6px 10px;
   border-radius: 8px;
@@ -783,7 +786,7 @@ body.light-mode .cal-day {
   white-space: nowrap;
 }
 .wp-btn:hover {
-  border-color: #ffe20b;
+  border-color: #443e0f;
 }
 .wp-clear-btn {
   width: auto;
@@ -796,3 +799,184 @@ body.light-mode .cal-day {
   font-weight: 700;
   cursor: pointer;
 }
+/* Full-Screen CALTHI Focus Timer Overlay */
+.fs-timer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000000;
+  color: #ffffff;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 18px;
+}
+.fs-timer-overlay.open {
+  display: flex;
+}
+body.light-mode .fs-timer-overlay {
+  background: #f6f5f0;
+  color: #141414;
+}
+.fs-timer-brand {
+  color: #443e0f;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+body.light-mode .fs-timer-brand {
+  color: #9a7200;
+}
+.fs-task-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #e5e5e5;
+  max-width: 600px;
+  margin-bottom: 14px;
+}
+body.light-mode .fs-task-title {
+  color: #222;
+}
+.fs-clock {
+  font-size: clamp(3.4rem, 11vw, 6.2rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #443e0f;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  margin-bottom: 14px;
+}
+body.light-mode .fs-clock {
+  color: #9a7200;
+}
+.fs-quote {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #86efac;
+  min-height: 1.6em;
+  margin-bottom: 20px;
+  transition: opacity 0.25s ease;
+}
+body.light-mode .fs-quote {
+  color: #15803d;
+}
+.fs-notes-wrap {
+  width: 100%;
+  max-width: 560px;
+  max-height: 30vh;
+  overflow-y: auto;
+  background: #141414;
+  border: 1px solid #2e2e2e;
+  border-radius: 12px;
+  padding: 12px 16px;
+  text-align: left;
+  margin-bottom: 24px;
+}
+body.light-mode .fs-notes-wrap {
+  background: #ffffff;
+  border-color: #d4cfc0;
+}
+.fs-notes-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #443e0f;
+  margin-bottom: 6px;
+}
+body.light-mode .fs-notes-label {
+  color: #443e0f;
+}
+.fs-notes-text {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #e5e5e5;
+}
+body.light-mode .fs-notes-text {
+  color: #1a1a1a;
+}
+.fs-stop-btn {
+  width: auto;
+  min-width: 180px;
+  background: #ff3b1f;
+  color: #ffffff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 59, 31, 0.35);
+}
+.fs-stop-btn:hover {
+  background: #e02e14;
+}
+/* Delete Confirmation Modal */
+.del-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(0, 0, 0, 0.78);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.del-modal-overlay.open {
+  display: flex;
+}
+.del-modal-box {
+  width: 100%;
+  max-width: 360px;
+  background: #141414;
+  border: 1px solid #ffe20b;
+  border-radius: 12px;
+  padding: 18px;
+  color: #ffffff;
+}
+body.light-mode .del-modal-box {
+  background: #ffffff;
+  border-color: #9a7200;
+  color: #141414;
+}
+.del-modal-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #ffe20b;
+}
+body.light-mode .del-modal-title {
+  color: #9a7200;
+}
+.del-modal-msg {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #ddd;
+  line-height: 1.45;
+}
+body.light-mode .del-modal-msg {
+  color: #333;
+}
+.del-modal-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #aaa;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+body.light-mode .del-modal-check {
+  color: #555;
+}
+.del-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+

@@ -1,5 +1,6 @@
 
-
+import './Theme';
+import './bg3d';
 const AI_WORKER_URL = 'https://' + 'calthi.raghavsinghalff1214.workers.dev/';
 
 interface DocMeta {
@@ -25,6 +26,7 @@ interface AppState {
 
 const STORAGE_KEY = 'calthi_v2';
 const ALIAS_KEY = 'calthi_alias';
+const PASS_KEY = 'calthi_alias_pass';
 const DB_NAME = 'calthi_docs_db';
 const STORE_NAME = 'files';
 
@@ -48,6 +50,21 @@ const copyAllBtn = el('copyAllBtn');
 const warnBox = el('warnBox');
 const listEl = el('list');
 
+const fsTimerOverlay = el('fsTimerOverlay');
+const fsTaskTitle = el('fsTaskTitle');
+const fsClock = el('fsClock');
+const fsQuote = el('fsQuote');
+const fsNotesWrap = el('fsNotesWrap');
+const fsNotesText = el('fsNotesText');
+const fsStopBtn = el('fsStopBtn');
+
+const MOTIVATION_QUOTES = [
+  'You can do it! Stay locked in.',
+  'Never lose hope — every second counts.',
+  'You can do it easily, one step at a time!',
+  'Keep going — you are stronger than distractions.',
+  'Almost done! Finish strong.'
+];
 function localTodayStr(): string {
   const d = new Date();
   const y = d.getFullYear();
@@ -121,12 +138,16 @@ async function deleteDocFile(id: string) {
 }
 const AI_MODELS = [
   { id: 'sarvam-105b', label: 'Sarvam 105B 🇮🇳', provider: 'sarvam' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', provider: 'gemini' },
   { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', provider: 'gemini' },
-  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra (NVIDIA)', provider: 'nvidia' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 lite', provider: 'gemini' },
+  { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B', provider: 'nvidia' },
   { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Groq)', provider: 'groq' },
   { id: 'kyutai/helium-1-preview-2b', label: 'hugging face', provider: 'huggingface.co' },
- { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B (NVIDIA)', provider: 'nvidia' },
+  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra (NVIDIA)', provider: 'nvidia' },
+  { id: 'command-a-03-2025', label: 'cohere ai ', provider: 'Cohere' },
+  { id: 'google‑vertex‑ai', label: 'google cloud AI  ', provider: 'Google Cloud' },
+   { id: 'stability-ai/sdxl', label: 'Replicate ai', provider: 'Replicate' },
+    { id: ' stable-diffusion-xl-base-1.0', label: ' Stability AI', provider: ' Stability AI' },
 ];
 
 async function querySingleModel(model: { id: string; label: string; provider: string }, prompt: string) {
@@ -183,7 +204,27 @@ async function generateTaskImage(prompt: string): Promise<{ dataUrl: string; mim
   };
 }
 
+async function syncLeaderboardLive() {
+  const name = (localStorage.getItem(ALIAS_KEY) || '').trim();
+  const password = (localStorage.getItem(PASS_KEY) || '').trim();
+  if (!name || password.length < 4) return;
 
+  try {
+    let totalSec = 0;
+    let tasks = 0;
+    for (const dateKey of Object.keys(state.days)) {
+      for (const t of state.days[dateKey] || []) {
+        totalSec += Math.max(0, (Number(t.totalSec) || 0) - (Number(t.remSec) || 0));
+        if (t.done) tasks++;
+      }
+    }
+    await fetch(AI_WORKER_URL + '/leaderboard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, password, mins: Math.round(totalSec / 60), tasks })
+    });
+  } catch {}
+}
 function loadState(): AppState {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -230,31 +271,102 @@ async function copyText(text: string, label: string) {
   }
 }
 
+function playCompletionChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.14, ctx.currentTime + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.14);
+      osc.stop(ctx.currentTime + idx * 0.14 + 0.46);
+    });
+  } catch {}
+}
 let activeTimer: { id: string; interval: number } | null = null;
 
-function stopActiveTimer() {
+function updateFullScreenTimerUI(item: TaskItem) {
+  if (!fsTimerOverlay) return;
+  if (fsTaskTitle) fsTaskTitle.textContent = item.name;
+  if (fsClock) fsClock.textContent = formatTime(item.remSec);
+
+  const ratio = item.totalSec > 0 ? item.remSec / item.totalSec : 0;
+  if (fsQuote) {
+    if (ratio <= 0.25) {
+      fsQuote.textContent = 'Almost done! Just a final push — you got this!';
+    } else {
+      const idx = Math.floor((item.totalSec - item.remSec) / 15) % (MOTIVATION_QUOTES.length - 1);
+      fsQuote.textContent = MOTIVATION_QUOTES[Math.max(0, idx)];
+    }
+  }
+
+  const trimmedNotes = (item.notes || '').trim();
+  if (fsNotesWrap && fsNotesText) {
+    if (trimmedNotes) {
+      fsNotesWrap.style.display = 'block';
+      fsNotesText.textContent = trimmedNotes;
+    } else {
+      fsNotesWrap.style.display = 'none';
+    }
+  }
+}
+
+function stopActiveTimer(shouldSync = true) {
   if (activeTimer) {
     clearInterval(activeTimer.interval);
     activeTimer = null;
   }
+  if (fsTimerOverlay) {
+    fsTimerOverlay.classList.remove('open');
+  }
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  if (shouldSync) syncLeaderboardLive();
+  render();
 }
 
 function startTimer(item: TaskItem) {
-  stopActiveTimer();
+  if (activeTimer) return;
   if (item.remSec <= 0) item.remSec = item.totalSec || 1500;
+
+  if (fsTimerOverlay) {
+    fsTimerOverlay.classList.add('open');
+    updateFullScreenTimerUI(item);
+    if (fsTimerOverlay.requestFullscreen) {
+      fsTimerOverlay.requestFullscreen().catch(() => {});
+    }
+  }
+
   activeTimer = {
     id: item.id,
     interval: window.setInterval(() => {
       item.remSec = Math.max(0, item.remSec - 1);
       save();
-      render();
+      updateFullScreenTimerUI(item);
       if (item.remSec === 0) {
-        stopActiveTimer();
-        showWarning('Time up for: ' + item.name);
+        playCompletionChime();
+        stopActiveTimer(true);
+        showWarning('Time up! Great job completing: ' + item.name);
       }
     }, 1000)
   };
   render();
+}
+
+if (fsStopBtn) {
+  fsStopBtn.onclick = () => {
+    stopActiveTimer(true);
+    showWarning('Timer stopped & progress synced.');
+  };
 }
 function renderCalendar() {
   if (!calPanel || !calPanel.classList.contains('open')) return;
@@ -289,12 +401,43 @@ function renderCalendar() {
     if (state.days[ds] && state.days[ds].length > 0) btn.classList.add('has-tasks');
 
     btn.onclick = () => {
-      stopActiveTimer();
+      stopActiveTimer(false);
       datePicker.value = ds;
       render();
     };
     calDays.appendChild(btn);
   }
+}
+const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
+const delModalOverlay = el('delModalOverlay');
+const delModalMsg = el('delModalMsg');
+const delDontRemindChk = el('delDontRemindChk');
+const delCancelBtn = el('delCancelBtn');
+const delConfirmBtn = el('delConfirmBtn');
+
+function confirmTaskDelete(taskName: string): Promise<boolean> {
+  if (localStorage.getItem(SKIP_DEL_WARN_KEY) === '1' || !delModalOverlay) {
+    return Promise.resolve(true);
+  }
+  return new Promise(resolve => {
+    if (delModalMsg) delModalMsg.textContent = `Do you want to delete "${taskName}"?`;
+    if (delDontRemindChk) delDontRemindChk.checked = false;
+    delModalOverlay.classList.add('open');
+
+    const cleanup = (result: boolean) => {
+      delModalOverlay.classList.remove('open');
+      if (result && delDontRemindChk && delDontRemindChk.checked) {
+        localStorage.setItem(SKIP_DEL_WARN_KEY, '1');
+      }
+      resolve(result);
+    };
+
+    if (delCancelBtn) delCancelBtn.onclick = () => cleanup(false);
+    if (delConfirmBtn) delConfirmBtn.onclick = () => cleanup(true);
+    delModalOverlay.onclick = (e: MouseEvent) => {
+      if (e.target === delModalOverlay) cleanup(false);
+    };
+  });
 }
 
 function render() {
@@ -326,6 +469,7 @@ function render() {
     cb.onchange = () => {
       item.done = cb.checked;
       save();
+      syncLeaderboardLive();
       render();
     };
     const span = document.createElement('span');
@@ -374,15 +518,16 @@ function render() {
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = 't-btn';
-    toggleBtn.textContent = isRunning ? 'Pause' : 'Start';
-    toggleBtn.onclick = () => (isRunning ? stopActiveTimer() : startTimer(item));
+    toggleBtn.textContent = isRunning ? 'Stop' : 'Start';
+    toggleBtn.onclick = () => (isRunning ? stopActiveTimer(true) : startTimer(item));
 
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 't-btn t-reset';
     resetBtn.textContent = 'Reset';
+    resetBtn.disabled = isRunning;
     resetBtn.onclick = () => {
-      if (isRunning) stopActiveTimer();
+      if (isRunning) return;
       item.remSec = item.totalSec;
       save();
       render();
@@ -408,13 +553,16 @@ function render() {
     del.type = 'button';
     del.className = 'del-btn';
     del.textContent = '✕';
-    del.onclick = async () => {
-      if (isRunning) stopActiveTimer();
+     del.onclick = async () => {
+      const ok = await confirmTaskDelete(item.name);
+      if (!ok) return;
+      if (isRunning) stopActiveTimer(false);
       for (const d of item.docs) await deleteDocFile(d.id).catch(() => {});
       items.splice(idx, 1);
       save();
       render();
     };
+
     const noteDrawer = document.createElement('div');
     noteDrawer.className = 'drawer';
 
@@ -456,7 +604,7 @@ function render() {
 
     const runAiBtn = document.createElement('button');
     runAiBtn.type = 'button';
-    runAiBtn.textContent = 'Compare 5 AIs';
+    runAiBtn.textContent = 'Compare 10+ AIs';
 
     const makeImgBtn = document.createElement('button');
     makeImgBtn.type = 'button';
@@ -596,11 +744,9 @@ function render() {
         tag.textContent = '★ Best Pick';
         winner.head.appendChild(tag);
       }
-
       runAiBtn.disabled = false;
-      runAiBtn.textContent = 'Compare 5 AIs';
+      runAiBtn.textContent = 'Compare 10+ AIs';
     };
-
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.multiple = true;
@@ -681,7 +827,7 @@ function render() {
 
       noteDrawer.appendChild(docList);
     }
- 
+
     noteBtn.onclick = () => noteDrawer.classList.toggle('open');
 
     right.append(hmsGroup, clock, toggleBtn, resetBtn, noteBtn, copyBtn, del);
@@ -689,6 +835,7 @@ function render() {
     listEl.appendChild(li);
   });
 }
+
 function addTask() {
   const name = taskInput.value.trim();
   if (!name) return;
@@ -713,7 +860,6 @@ function addTask() {
   save();
   render();
 }
-
 if (addBtn) addBtn.onclick = addTask;
 if (taskInput) {
   taskInput.onkeydown = (e: KeyboardEvent) => {
@@ -723,7 +869,7 @@ if (taskInput) {
 
 if (datePicker) {
   datePicker.onchange = () => {
-    stopActiveTimer();
+    stopActiveTimer(false);
     const v = datePicker.value;
     if (v) {
       calYear = Number(v.slice(0, 4));
@@ -772,7 +918,7 @@ if (nextMonthBtn) {
 
 if (missBtn) {
   missBtn.onclick = () => {
-    stopActiveTimer();
+    stopActiveTimer(false);
     const cur = datePicker.value || localTodayStr();
     const items = state.days[cur] || [];
     const unfinished = items.filter(t => !t.done);
@@ -884,8 +1030,7 @@ if (wpClearBtn) {
   };
 }
 
-
-import './Theme';
-
 applySavedWallpaper();
+syncLeaderboardLive();
 render();
+

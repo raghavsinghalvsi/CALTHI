@@ -28,6 +28,7 @@
     </div>
     <nav class="side-nav">
       <a href="index.html">Home</a>
+      <a href="leader.html">🏆 Leaderboard</a>
       <a href="plans.html">Plans</a>
       <a href="account.html">Account</a>
       <a href="user.html">User</a>
@@ -96,36 +97,43 @@
     <ul id="list"></ul>
   </div>
 
-    <h2 style="color: #675d0f; font-size: 1.2rem; margin: 0 0 14px;">How to Use CALTHI</h2>
+
+   
+
+    <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0 0 14px;">How to Use CALTHI</h2>
 
     <div class="guide-list">
       <div class="guide-card">
-        <h3>1. Pick Your Date & Optional Deadline</h3>
+        <h3>1. Pick Your Date &amp; Exam Deadline</h3>
         <p>Select your <strong>Working Date</strong> (or tap <strong>Open Calendar</strong> to jump across days). Set an optional <strong>Deadline</strong> so CALTHI warns you if tasks get pushed past your exam or due date.</p>
       </div>
 
       <div class="guide-card">
-        <h3>2. Add Tasks with Custom H : M : S Timers</h3>
-        <p>Type your chapter or task, set <strong>Hours : Minutes : Seconds</strong>, and click <strong>Add</strong>. Tap <strong>Start</strong>, <strong>Pause</strong>, or <strong>Reset</strong> anytime—you can also edit the timer numbers directly.</p>
+        <h3>2. Launch Full-Screen Focus Mode (CALTHI Timer)</h3>
+        <p>Type your chapter or task, set <strong>Hours : Minutes : Seconds</strong>, and click <strong>Start</strong>. CALTHI opens a distraction-free <strong>Full-Screen Timer</strong> showing your task notes, live motivational prompts, and a completion chime—with only a <strong>Stop</strong> button so you stay locked in.</p>
       </div>
 
       <div class="guide-card">
-        <h3>3. Write Notes, Attach Files & Ask AI</h3>
-        <p>Tap <strong>Notes</strong> on any task to write formulas or reminders, click <strong>+ Attach Files</strong> to save PDFs/images offline, or tap <strong>✨ Ask AI</strong> inside the note box to compare 3 AI answers and click <strong>Write in Note</strong>.</p>
+        <h3>3. Compare 10+ AIs, Create Study Photos &amp; Save Files</h3>
+        <p>Tap <strong>Notes</strong> on any task to write formulas or questions, click <strong>+ Attach Files</strong> to save PDFs/images offline, or tap <strong>✨ Ask AI</strong> to compare <strong>10 AI models side-by-side</strong>, generate study diagrams with <strong>🎨 Create Photo</strong>, and insert the best answer with <strong>Write in Note</strong>.</p>
       </div>
 
       <div class="guide-card">
-        <h3>4. Missed Today? Shift in One Tap</h3>
-        <p>If a day slips, click <strong>Missed Today → Shift to Next Day</strong>. Every unfinished task—along with its notes and attached files—moves automatically to tomorrow.</p>
+        <h3>4. Missed Today? Shift All Unfinished Tasks in One Tap</h3>
+        <p>If a day slips, click <strong>Missed Today → Shift to Next Day</strong>. Every unfinished task—along with its notes, AI answers, and attached files—moves automatically to tomorrow.</p>
       </div>
 
       <div class="guide-card">
-        <h3>5. Custom Wallpaper & Zero-Login Privacy</h3>
-        <p>Tap <strong>🖼 Wallpaper</strong> at the top-right to set any background image from your device. Everything stays saved offline on your browser with zero email or password required.</p>
+        <h3>5. Claim Your Nickname &amp; Climb the Live Leaderboard</h3>
+        <p>Open <strong>Menu → Account</strong> to protect your nickname with a password, then check <strong>Menu → 🏆 Leaderboard</strong> to track real-time focus minutes and completed tasks against other students.</p>
+      </div>
+
+      <div class="guide-card">
+        <h3>6. Custom Wallpapers &amp; Dark / Light Mode</h3>
+        <p>Use the top-right bar anytime to switch between <strong>☀ Light / 🌙 Dark</strong> mode or set a custom transparent background wallpaper from your device.</p>
       </div>
     </div>
   </div>
-
 
       <!-- What Makes Us Different From Other Apps -->
     <section class="diff-section" aria-labelledby="diffTitle">
@@ -184,7 +192,7 @@
             </tr>
             <tr>
               <td>Multi-AI Compare + 1-Tap "Write in Note"</td>
-              <td class="col-super"><span class="chk">✓ 3+ AIs</span></td>
+              <td class="col-super"><span class="chk">✓ 10+ AIs</span></td>
               <td>1 AI (~₹850/mo)</td>
               
               <td><span class="crs">✕</span></td>
@@ -213,7 +221,36 @@
         </table>
       </div>
     </section>
+  <!-- Full-Screen CALTHI Timer Overlay -->
+  <div id="fsTimerOverlay" class="fs-timer-overlay" aria-hidden="true">
+    <div class="fs-timer-brand">CALTHI TIMER</div>
+    <div id="fsTaskTitle" class="fs-task-title">Task Name</div>
+    <div id="fsClock" class="fs-clock">00:25:00</div>
+    <div id="fsQuote" class="fs-quote">You can do it! Stay focused.</div>
 
+    <div id="fsNotesWrap" class="fs-notes-wrap" style="display: none;">
+      <div class="fs-notes-label">Task Notes</div>
+      <div id="fsNotesText" class="fs-notes-text"></div>
+    </div>
+
+    <button type="button" id="fsStopBtn" class="fs-stop-btn">⏹ Stop Timer</button>
+  </div>
+
+  <!-- Delete Task Confirmation Modal -->
+  <div id="delModalOverlay" class="del-modal-overlay" aria-hidden="true">
+    <div class="del-modal-box">
+      <h3 class="del-modal-title">Delete Task?</h3>
+      <p id="delModalMsg" class="del-modal-msg">Do you really want to delete this task?</p>
+      <label class="del-modal-check">
+        <input type="checkbox" id="delDontRemindChk">
+        <span>Don't remind me from now</span>
+      </label>
+      <div class="del-modal-actions">
+        <button type="button" id="delCancelBtn" class="t-btn t-reset">Cancel</button>
+        <button type="button" id="delConfirmBtn" class="fs-stop-btn" style="min-width:auto; padding:8px 16px; font-size:0.85rem;">Delete</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

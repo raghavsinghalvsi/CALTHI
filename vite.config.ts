@@ -6,6 +6,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
+        leader: 'leader.html',
         plans: 'plans.html',
         account: 'account.html',
         user: 'user.html',

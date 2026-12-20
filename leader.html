@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Study Leaderboard — CALTHI</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+  </div>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
+    </div>
+
+    <a href="index.html" class="ext-link" style="margin-bottom: 14px; display: inline-block;">← Back to Home</a>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0;">🏆 Live Study Leaderboard</h2>
+      <span id="livePulse" style="color: #86efac; font-size: 0.75rem; font-weight: 700;">● LIVE</span>
+    </div>
+    <p class="slide-text" style="margin-bottom: 14px;">
+      Real-time rankings by focus minutes &amp; tasks completed. Claim or log in to your password-protected nickname in <strong>Menu → Account</strong>.
+    </p>
+
+    <div class="compare-table-wrap">
+      <table class="compare-table" id="lbTable">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>NICKNAME OF user</th>
+            <th>Focus Time</th>
+            <th>Tasks Done</th>
+          </tr>
+        </thead>
+        <tbody id="lbBody">
+          <tr><td colspan="4" style="color:#aaa; padding:16px;">Loading live rankings...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module" src="/src/leader.ts"></script>
+</body>
+</html>
