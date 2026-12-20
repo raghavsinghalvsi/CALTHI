@@ -1,6 +1,6 @@
 export {};
 
-const WORKER_BASE = 'https://' + 'YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev';
+const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
 const STORAGE_KEY = 'calthi_v2';
 const ALIAS_KEY = 'calthi_alias';
 const PASS_KEY = 'calthi_alias_pass';
