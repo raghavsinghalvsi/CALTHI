@@ -1,6 +1,8 @@
-
+// ============================================================================
+// PART 1 OF 10: IMPORTS, WORKER URL, TYPES, STORAGE KEYS & DOM REFERENCES
+// ============================================================================
 import './Theme';
-import './bg3d';
+import { getCurrentStreak } from './streak';
 const AI_WORKER_URL = 'https://' + 'calthi.raghavsinghalff1214.workers.dev/';
 
 interface DocMeta {
@@ -27,6 +29,9 @@ interface AppState {
 const STORAGE_KEY = 'calthi_v2';
 const ALIAS_KEY = 'calthi_alias';
 const PASS_KEY = 'calthi_alias_pass';
+const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
+const PLAN_KEY = 'calthi_user_plan';
+const AD_UNLOCK_KEY = 'calthi_ad_unlocked_models';
 const DB_NAME = 'calthi_docs_db';
 const STORE_NAME = 'files';
 
@@ -58,6 +63,12 @@ const fsNotesWrap = el('fsNotesWrap');
 const fsNotesText = el('fsNotesText');
 const fsStopBtn = el('fsStopBtn');
 
+const delModalOverlay = el('delModalOverlay');
+const delModalMsg = el('delModalMsg');
+const delDontRemindChk = el('delDontRemindChk');
+const delCancelBtn = el('delCancelBtn');
+const delConfirmBtn = el('delConfirmBtn');
+
 const MOTIVATION_QUOTES = [
   'You can do it! Stay locked in.',
   'Never lose hope — every second counts.',
@@ -65,6 +76,9 @@ const MOTIVATION_QUOTES = [
   'Keep going — you are stronger than distractions.',
   'Almost done! Finish strong.'
 ];
+// ============================================================================
+// PART 2 OF 10: DATE, TIME, FILE SIZE, INDEXEDDB & ATTACHED IMAGE READER
+// ============================================================================
 function localTodayStr(): string {
   const d = new Date();
   const y = d.getFullYear();
@@ -136,28 +150,115 @@ async function deleteDocFile(id: string) {
     tx.onerror = () => reject(tx.error);
   });
 }
+
+async function getFirstAttachedImage(docs: DocMeta[]): Promise<{ mimeType: string; base64: string } | null> {
+  for (const d of docs) {
+    if (/\.(png|jpe?g|webp|gif)$/i.test(d.name)) {
+      const rec = await getDocFile(d.id).catch(() => null);
+      if (rec && rec.blob) {
+        const buf = await rec.blob.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+        return {
+          mimeType: rec.type || 'image/png',
+          base64: btoa(bin)
+        };
+      }
+    }
+  }
+  return null;
+}
+// ============================================================================
+// PART 3 OF 10: 25-AI REGISTRY (FREE 1-5, ₹49 PRO 6-15, ₹99 SUPER 16-25)
+// ============================================================================
 const AI_MODELS = [
-  { id: 'sarvam-105b', label: 'Sarvam 105B 🇮🇳', provider: 'sarvam' },
-  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', provider: 'gemini' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 lite', provider: 'gemini' },
-  { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B', provider: 'nvidia' },
-  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Groq)', provider: 'groq' },
-  { id: 'kyutai/helium-1-preview-2b', label: 'hugging face', provider: 'huggingface.co' },
-  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra (NVIDIA)', provider: 'nvidia' },
-  { id: 'command-a-03-2025', label: 'cohere ai ', provider: 'Cohere' },
-  { id: 'google‑vertex‑ai', label: 'google cloud AI  ', provider: 'Google Cloud' },
-   { id: 'stability-ai/sdxl', label: 'Replicate ai', provider: 'Replicate' },
-    { id: ' stable-diffusion-xl-base-1.0', label: ' Stability AI', provider: ' Stability AI' },
+  // --- 1 to 5: FREE TIER (Unlocked for Everyone) ---
+  { id: 'sarvam-105b', label: '1. Sarvam 105B 🇮🇳', provider: 'sarvam' },
+  { id: 'gemini-3.5-flash', label: '2. Gemini 3.5 Flash', provider: 'gemini' },
+  { id: 'gemini-3.5-flash-lite', label: '3. Gemini 3.5 Flash-Lite', provider: 'gemini' },
+  { id: 'gemma-3-27b-it', label: '4. Google Gemma 3 27B', provider: 'gemini' },
+  { id: 'openai/gpt-oss-120b', label: '5. OpenAI GPT-OSS 120B', provider: 'groq' },
+
+  // --- 6 to 15: ₹49 PRO TIER (Or Watch Ad Free) ---
+  { id: 'sarvam-30b', label: '6. Sarvam 30B 🇮🇳', provider: 'sarvam' },
+  { id: 'sarvam-105b-conversations', label: '7. Sarvam 105B Chat 🇮🇳', provider: 'sarvam' },
+  { id: 'Krutrim-spectre-v2', label: '8. Ola Krutrim Spectre v2 🇮🇳', provider: 'krutrim' },
+  { id: 'Krutrim-2', label: '9. Ola Krutrim 2 🇮🇳', provider: 'krutrim' },
+  { id: 'sarvamai/sarvam-1', label: '10. Sarvam-1 Indic 🇮🇳', provider: 'huggingface' },
+  { id: 'ai4bharat/Airavata', label: '11. AI4Bharat Airavata (IIT-M) 🇮🇳', provider: 'huggingface' },
+  { id: 'meta/llama-3.3-70b-instruct', label: '12. Meta Llama 3.3 70B', provider: 'nvidia' },
+  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: '13. NVIDIA Nemotron 3 Ultra', provider: 'nvidia' },
+  { id: 'llama-3.1-8b-instant', label: '14. Llama 3.1 8B Instant', provider: 'groq' },
+  { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: '15. Llama 3.3 70B Fast (CF)', provider: 'cf-ai' },
+
+  // --- 16 to 25: ₹99 AI SUPER TIER (Or Watch Ad Free) ---
+  { id: 'ai4bharat/indic-bert', label: '16. AI4Bharat Indic 🇮🇳', provider: 'huggingface' },
+  { id: 'Sutradhar/BharatGPT-3B-Indic', label: '17. BharatGPT Indic 🇮🇳', provider: 'huggingface' },
+  { id: 'NxtGen/Odia-Llama-3-8B', label: '18. Indian Indic Llama 🇮🇳', provider: 'huggingface' },
+  { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: '19. NVIDIA Nemotron 70B', provider: 'nvidia' },
+  { id: 'meta/llama-3.1-405b-instruct', label: '20. Meta Llama 3.1 405B', provider: 'nvidia' },
+  { id: 'deepseek-ai/deepseek-r1-distill-llama-70b', label: '21. DeepSeek R1 70B', provider: 'nvidia' },
+  { id: 'mistralai/mistral-large-2-instruct', label: '22. Mistral Large 2', provider: 'nvidia' },
+  { id: 'qwen/qwen2.5-72b-instruct', label: '23. Qwen 2.5 72B', provider: 'nvidia' },
+  { id: 'microsoft/phi-4', label: '24. Microsoft Phi-4', provider: 'nvidia' },
+  { id: '@cf/qwen/qwen2.5-coder-32b-instruct', label: '25. Qwen 2.5 Coder 32B (CF)', provider: 'cf-ai' }
 ];
 
-async function querySingleModel(model: { id: string; label: string; provider: string }, prompt: string) {
+type PlanType = 'free' | 'pro49' | 'super99';
+
+function getUserPlan(): PlanType {
+  const p = localStorage.getItem(PLAN_KEY);
+  if (p === 'pro49' || p === 'super99') return p;
+  return 'free';
+}
+
+function setUserPlan(plan: PlanType) {
+  localStorage.setItem(PLAN_KEY, plan);
+}
+
+function getAdUnlockedSet(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(AD_UNLOCK_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function unlockModelViaAd(modelId: string) {
+  const set = getAdUnlockedSet();
+  set.add(modelId);
+  localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(Array.from(set)));
+}
+
+function getModelAccess(indexZeroBased: number, modelId: string): { unlocked: boolean; tierLabel: string; requiredPlan: PlanType } {
+  const rank = indexZeroBased + 1;
+  const plan = getUserPlan();
+  const adUnlocked = getAdUnlockedSet().has(modelId);
+
+  if (rank <= 5) {
+    return { unlocked: true, tierLabel: 'FREE', requiredPlan: 'free' };
+  }
+  if (rank <= 15) {
+    const ok = plan === 'pro49' || plan === 'super99' || adUnlocked;
+    return { unlocked: ok, tierLabel: '₹49 Pro', requiredPlan: 'pro49' };
+  }
+  const ok = plan === 'super99' || adUnlocked;
+  return { unlocked: ok, tierLabel: '₹99 Super', requiredPlan: 'super99' };
+}
+
+async function querySingleModel(
+  model: { id: string; label: string; provider: string },
+  prompt: string,
+  image: { mimeType: string; base64: string } | null = null
+) {
   const start = performance.now();
   const sysPrompt =
-    'You are a helpful study assistant. Give a direct, simple, plain-text answer without markdown ** stars or grammar critiques so the student can save it directly into notes.';
+    'You are a helpful productivity and study assistant. Give a direct, thorough, simple, plain-text answer without markdown ** stars or grammar critiques so the user can save it directly into notes. Never repeat the user question.';
 
   const payload =
     model.provider === 'gemini'
-      ? { provider: 'gemini', model: model.id, prompt: sysPrompt + '\n\n' + prompt }
+      ? { provider: 'gemini', model: model.id, prompt: sysPrompt + '\n\n' + prompt, image }
       : {
           provider: model.provider,
           model: model.id,
@@ -188,7 +289,7 @@ async function generateTaskImage(prompt: string): Promise<{ dataUrl: string; mim
     body: JSON.stringify({
       provider: 'gemini-image',
       prompt:
-        'High-resolution, sharp, clean 3D educational illustration, clear lighting, minimalist dark studio background, no distorted text: ' +
+        'High-resolution, sharp, clean 3D visual illustration or diagram, clear lighting, minimalist dark studio background, no distorted text: ' +
         prompt
     })
   });
@@ -225,6 +326,9 @@ async function syncLeaderboardLive() {
     });
   } catch {}
 }
+// ============================================================================
+// PART 4 OF 10: AI SUBSCRIPTION POPUP, REWARDED AD POPUP, CHIME & DELETE MODAL
+// ============================================================================
 function loadState(): AppState {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -291,6 +395,197 @@ function playCompletionChime() {
     });
   } catch {}
 }
+
+function confirmTaskDelete(taskName: string): Promise<boolean> {
+  if (localStorage.getItem(SKIP_DEL_WARN_KEY) === '1' || !delModalOverlay) {
+    return Promise.resolve(true);
+  }
+  return new Promise(resolve => {
+    if (delModalMsg) delModalMsg.textContent = `Do you want to delete "${taskName}"?`;
+    if (delDontRemindChk) delDontRemindChk.checked = false;
+    delModalOverlay.classList.add('open');
+
+    const cleanup = (result: boolean) => {
+      delModalOverlay.classList.remove('open');
+      if (result && delDontRemindChk && delDontRemindChk.checked) {
+        localStorage.setItem(SKIP_DEL_WARN_KEY, '1');
+      }
+      resolve(result);
+    };
+
+    if (delCancelBtn) delCancelBtn.onclick = () => cleanup(false);
+    if (delConfirmBtn) delConfirmBtn.onclick = () => cleanup(true);
+    delModalOverlay.onclick = (e: MouseEvent) => {
+      if (e.target === delModalOverlay) cleanup(false);
+    };
+  });
+}
+
+// Self-injecting Subscription & Rewarded Ad Modals (works even without manual HTML edits)
+function ensureMonetizationModals() {
+  if (!document.getElementById('calthiSubModal')) {
+    const subWrap = document.createElement('div');
+    subWrap.id = 'calthiSubModal';
+    subWrap.className = 'del-modal-overlay';
+    subWrap.innerHTML = `
+      <div class="del-modal-box" style="max-width:420px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em; color:#ffe20b;">CALTHI™ AI PLANS</span>
+          <button type="button" id="subCloseX" class="del-btn" style="font-size:1rem;">✕</button>
+        </div>
+        <h3 id="subModalTitle" class="del-modal-title" style="margin-bottom:4px;">Unlock Premium AI Models</h3>
+        <p id="subModalSub" class="del-modal-msg" style="margin-bottom:12px;">
+          Models 1–5 are Free forever. Upgrade to unlock Models 6–15 (₹49) or all 25 AIs (₹99) — or watch a quick ad per AI!
+        </p>
+
+        <div style="display:grid; gap:8px; margin-bottom:12px;">
+          <div style="border:1px solid #444; border-radius:8px; padding:10px; background:rgba(255,226,11,0.05);">
+            <div style="display:flex; justify-content:space-between; font-weight:800; color:#ffe20b;">
+              <span>CALTHI Pro (Models 1–15)</span>
+              <span>₹49 / mo</span>
+            </div>
+            <div style="font-size:0.76rem; color:#ccc; margin:4px 0 8px;">
+              Unlocks Sarvam 30B, Ola Krutrim, AI4Bharat Airavata, Llama 3.3 70B &amp; Nemotron 3 Ultra.
+            </div>
+            <button type="button" id="buyPro49Btn" class="t-btn" style="width:100%;">Activate ₹49 Pro Plan</button>
+          </div>
+
+          <div style="border:1px solid #ffe20b; border-radius:8px; padding:10px; background:rgba(255,226,11,0.12);">
+            <div style="display:flex; justify-content:space-between; font-weight:800; color:#ffe20b;">
+              <span>CALTHI AI Super (All 25 AIs)</span>
+              <span>₹99 / mo</span>
+            </div>
+            <div style="font-size:0.76rem; color:#ccc; margin:4px 0 8px;">
+              Unlocks all 25 Indian &amp; Global AIs including Llama 405B, DeepSeek R1, Mistral Large 2 &amp; Qwen 72B.
+            </div>
+            <button type="button" id="buySuper99Btn" class="t-btn" style="width:100%; background:#ffe20b; color:#000; font-weight:800;">Activate ₹99 AI Super Plan</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <a href="plans.html" class="ext-link" style="font-size:0.75rem; padding:6px 10px;">Full Pricing Page</a>
+          <button type="button" id="subWatchAdInsteadBtn" class="write-note-btn">🎬 Watch Ad for This AI Free</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(subWrap);
+  }
+
+  if (!document.getElementById('calthiAdModal')) {
+    const adWrap = document.createElement('div');
+    adWrap.id = 'calthiAdModal';
+    adWrap.className = 'del-modal-overlay';
+    adWrap.innerHTML = `
+      <div class="del-modal-box" style="max-width:360px; text-align:center;">
+        <div style="font-size:0.7rem; letter-spacing:0.14em; color:#ffe20b; font-weight:800; margin-bottom:6px;">
+          SPONSORED • CALTHI REWARDED AD
+        </div>
+        <h3 id="calthiAdTitle" class="del-modal-title">Unlock AI Model Free</h3>
+        <p class="del-modal-msg">Watch this 5-second sponsor message to unlock this specific AI model for free.</p>
+        <div style="background:#1c1c1c; border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:12px;">
+          <div style="font-weight:800; color:#ffe20b; margin-bottom:3px;">CALTHI™ Focus &amp; 25-AI Hub</div>
+          <div style="font-size:0.76rem; color:#ccc;">10 Made-in-India 🇮🇳 + 15 Global AIs inside every task!</div>
+        </div>
+        <div id="calthiAdTimerText" style="font-weight:800; color:#86efac; margin-bottom:12px;">Reward ready in 5s...</div>
+        <div class="del-modal-actions" style="justify-content:center;">
+          <button type="button" id="calthiAdCancelBtn" class="t-btn t-reset">Cancel</button>
+          <button type="button" id="calthiAdClaimBtn" class="t-btn" disabled>Wait 5s</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(adWrap);
+  }
+}
+
+function openSubscriptionPopup(modelLabel: string, modelId: string): Promise<'upgraded' | 'ad' | 'cancel'> {
+  ensureMonetizationModals();
+  const modal = el('calthiSubModal');
+  const titleEl = el('subModalTitle');
+  const subEl = el('subModalSub');
+  const closeX = el('subCloseX');
+  const proBtn = el('buyPro49Btn');
+  const superBtn = el('buySuper99Btn');
+  const adInsteadBtn = el('subWatchAdInsteadBtn');
+
+  return new Promise(resolve => {
+    if (titleEl) titleEl.textContent = `Unlock ${modelLabel}`;
+    if (subEl) subEl.textContent = `Current Plan: ${getUserPlan().toUpperCase()}. Upgrade below to unlock permanently or watch a 5-second ad for free access.`;
+    modal.classList.add('open');
+
+    const close = (res: 'upgraded' | 'ad' | 'cancel') => {
+      modal.classList.remove('open');
+      resolve(res);
+    };
+
+    if (closeX) closeX.onclick = () => close('cancel');
+    modal.onclick = (e: MouseEvent) => {
+      if (e.target === modal) close('cancel');
+    };
+    if (proBtn) {
+      proBtn.onclick = () => {
+        setUserPlan('pro49');
+        showWarning('CALTHI Pro (₹49) activated! Models 1–15 unlocked.');
+        close('upgraded');
+      };
+    }
+    if (superBtn) {
+      superBtn.onclick = () => {
+        setUserPlan('super99');
+        showWarning('CALTHI AI Super (₹99) activated! All 25 AIs unlocked.');
+        close('upgraded');
+      };
+    }
+    if (adInsteadBtn) {
+      adInsteadBtn.onclick = () => close('ad');
+    }
+  });
+}
+
+function watchAdToUnlock(modelLabel: string, modelId: string): Promise<boolean> {
+  ensureMonetizationModals();
+  const overlay = el('calthiAdModal');
+  const titleEl = el('calthiAdTitle');
+  const countEl = el('calthiAdTimerText');
+  const claimBtn = el('calthiAdClaimBtn');
+  const closeBtn = el('calthiAdCancelBtn');
+
+  return new Promise(resolve => {
+    let secLeft = 5;
+    if (titleEl) titleEl.textContent = `Unlock ${modelLabel} Free`;
+    if (countEl) countEl.textContent = `Reward ready in ${secLeft}s...`;
+    claimBtn.disabled = true;
+    claimBtn.textContent = `Wait ${secLeft}s`;
+    overlay.classList.add('open');
+
+    const timer = window.setInterval(() => {
+      secLeft--;
+      if (secLeft > 0) {
+        if (countEl) countEl.textContent = `Reward ready in ${secLeft}s...`;
+        claimBtn.textContent = `Wait ${secLeft}s`;
+      } else {
+        clearInterval(timer);
+        if (countEl) countEl.textContent = 'Ad finished! Tap below to unlock.';
+        claimBtn.disabled = false;
+        claimBtn.textContent = '✓ Unlock AI Now';
+      }
+    }, 1000);
+
+    const finish = (ok: boolean) => {
+      clearInterval(timer);
+      overlay.classList.remove('open');
+      if (ok) unlockModelViaAd(modelId);
+      resolve(ok);
+    };
+
+    claimBtn.onclick = () => finish(true);
+    if (closeBtn) closeBtn.onclick = () => finish(false);
+  });
+}
+
+
+// ============================================================================
+// PART 5 OF 10: FULL-SCREEN CALTHI TIMER OVERLAY CONTROLLER
+// ============================================================================
 let activeTimer: { id: string; interval: number } | null = null;
 
 function updateFullScreenTimerUI(item: TaskItem) {
@@ -368,6 +663,16 @@ if (fsStopBtn) {
     showWarning('Timer stopped & progress synced.');
   };
 }
+// ============================================================================
+// PART 6 OF 10: INTERACTIVE CALENDAR & TASK ROW RENDERING
+// ============================================================================
+function updateStreakBadge() {
+  const badge = el('streakBadge');
+  if (!badge) return;
+  const streak = getCurrentStreak();
+  badge.textContent = `🔥 ${streak}-Day Streak`;
+}
+
 function renderCalendar() {
   if (!calPanel || !calPanel.classList.contains('open')) return;
   const monthNames = [
@@ -408,37 +713,6 @@ function renderCalendar() {
     calDays.appendChild(btn);
   }
 }
-const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
-const delModalOverlay = el('delModalOverlay');
-const delModalMsg = el('delModalMsg');
-const delDontRemindChk = el('delDontRemindChk');
-const delCancelBtn = el('delCancelBtn');
-const delConfirmBtn = el('delConfirmBtn');
-
-function confirmTaskDelete(taskName: string): Promise<boolean> {
-  if (localStorage.getItem(SKIP_DEL_WARN_KEY) === '1' || !delModalOverlay) {
-    return Promise.resolve(true);
-  }
-  return new Promise(resolve => {
-    if (delModalMsg) delModalMsg.textContent = `Do you want to delete "${taskName}"?`;
-    if (delDontRemindChk) delDontRemindChk.checked = false;
-    delModalOverlay.classList.add('open');
-
-    const cleanup = (result: boolean) => {
-      delModalOverlay.classList.remove('open');
-      if (result && delDontRemindChk && delDontRemindChk.checked) {
-        localStorage.setItem(SKIP_DEL_WARN_KEY, '1');
-      }
-      resolve(result);
-    };
-
-    if (delCancelBtn) delCancelBtn.onclick = () => cleanup(false);
-    if (delConfirmBtn) delConfirmBtn.onclick = () => cleanup(true);
-    delModalOverlay.onclick = (e: MouseEvent) => {
-      if (e.target === delModalOverlay) cleanup(false);
-    };
-  });
-}
 
 function render() {
   if (!listEl || !datePicker) return;
@@ -472,10 +746,19 @@ function render() {
       syncLeaderboardLive();
       render();
     };
+
     const span = document.createElement('span');
     span.className = 'task-text';
     span.textContent = item.name;
-    left.append(cb, span);
+
+    const dateTag = document.createElement('small');
+    dateTag.className = 'task-date-tag';
+    dateTag.textContent = ' (' + date + ')';
+    dateTag.style.opacity = '0.65';
+    dateTag.style.fontSize = '0.75em';
+    dateTag.style.marginLeft = '4px';
+
+    left.append(cb, span, dateTag);
 
     const right = document.createElement('div');
     right.className = 'task-right';
@@ -553,7 +836,7 @@ function render() {
     del.type = 'button';
     del.className = 'del-btn';
     del.textContent = '✕';
-     del.onclick = async () => {
+    del.onclick = async () => {
       const ok = await confirmTaskDelete(item.name);
       if (!ok) return;
       if (isRunning) stopActiveTimer(false);
@@ -562,7 +845,9 @@ function render() {
       save();
       render();
     };
-
+// ============================================================================
+// PART 7 OF 10: NOTES EDITOR, ASK AI BAR, PLAN PILL & CREATE PHOTO GENERATOR
+// ============================================================================
     const noteDrawer = document.createElement('div');
     noteDrawer.className = 'drawer';
 
@@ -571,7 +856,7 @@ function render() {
 
     const notesBox = document.createElement('textarea');
     notesBox.className = 'task-notes-box';
-    notesBox.placeholder = 'Write notes, formulas, or a question — then click Ask AI inside...';
+    notesBox.placeholder = 'Write notes, ideas, or a question — then click Ask AI inside...';
     notesBox.value = item.notes;
     notesBox.oninput = () => {
       item.notes = notesBox.value;
@@ -597,21 +882,36 @@ function render() {
     const promptRow = document.createElement('div');
     promptRow.className = 'ai-prompt-row';
     const promptInput = document.createElement('input');
-    promptInput.placeholder = 'Ask AI or describe a study diagram for "' + item.name + '"...';
-    promptInput.value = item.notes.trim()
-      ? 'Answer clearly based on my notes'
-      : 'Explain clearly with simple study notes for: ' + item.name;
+    promptInput.placeholder = 'Ask AI about "' + item.name + '"...';
+    promptInput.value = item.docs.length
+      ? 'Analyze the attached photo and answer clearly'
+      : item.notes.trim()
+        ? 'Answer clearly based on my notes'
+        : 'Explain clearly with simple notes for: ' + item.name;
 
     const runAiBtn = document.createElement('button');
     runAiBtn.type = 'button';
-    runAiBtn.textContent = 'Compare 10+ AIs';
+    runAiBtn.textContent = 'Compare 25 AIs';
+
+    const planBadgeBtn = document.createElement('button');
+    planBadgeBtn.type = 'button';
+    planBadgeBtn.className = 't-btn t-reset';
+    const refreshPlanBadge = () => {
+      const p = getUserPlan();
+      planBadgeBtn.textContent = p === 'super99' ? '★ ₹99 Super' : p === 'pro49' ? '★ ₹49 Pro' : '⚡ Upgrade AI';
+    };
+    refreshPlanBadge();
+    planBadgeBtn.onclick = async () => {
+      const choice = await openSubscriptionPopup('All 25 AI Models', 'all');
+      if (choice === 'upgraded') refreshPlanBadge();
+    };
 
     const makeImgBtn = document.createElement('button');
     makeImgBtn.type = 'button';
     makeImgBtn.className = 't-btn note-btn';
     makeImgBtn.textContent = '🎨 Create Photo';
 
-    promptRow.append(promptInput, runAiBtn, makeImgBtn);
+    promptRow.append(promptInput, runAiBtn, planBadgeBtn, makeImgBtn);
 
     const aiImgBox = document.createElement('div');
     aiImgBox.style.marginBottom = '10px';
@@ -624,9 +924,12 @@ function render() {
     askAiBtn.onclick = () => {
       aiWrap.classList.toggle('open');
       if (aiWrap.classList.contains('open')) {
-        promptInput.value = notesBox.value.trim()
-          ? 'Answer clearly based on my notes'
-          : 'Explain clearly with simple study notes for: ' + item.name;
+        refreshPlanBadge();
+        promptInput.value = item.docs.length
+          ? 'Analyze the attached photo and answer clearly'
+          : notesBox.value.trim()
+            ? 'Answer clearly based on my notes'
+            : 'Explain clearly with simple notes for: ' + item.name;
       }
     };
 
@@ -635,7 +938,7 @@ function render() {
       makeImgBtn.disabled = true;
       makeImgBtn.textContent = 'Creating...';
       aiImgBox.innerHTML =
-        '<div style="color:#aaa;font-size:0.8rem;">Generating study photo / diagram...</div>';
+        '<div style="color:#aaa;font-size:0.8rem;">Generating visual illustration...</div>';
 
       try {
         const { dataUrl, mimeType } = await generateTaskImage(q);
@@ -679,60 +982,145 @@ function render() {
         makeImgBtn.textContent = '🎨 Create Photo';
       }
     };
+// ============================================================================
+// PART 8 OF 10: CONDITIONAL PHOTO ANALYSIS, 25-AI TIERS & AD UNLOCK EXECUTION
+// ============================================================================
     runAiBtn.onclick = async () => {
       const userQuestion = promptInput.value.trim() || ('Explain clearly for: ' + item.name);
       const savedNotes = notesBox.value.trim();
-      const q = savedNotes
-        ? `Topic: ${item.name}\nNotes / Question written by student:\n${savedNotes}\n\nRequest: ${userQuestion}\n\nRule: Do NOT grade or critique grammar/spelling. Directly answer the student's question or expand the topic in simple, clean, plain-text study notes ready to save into a notebook.`
-        : `Topic: ${item.name}\nRequest: ${userQuestion}\n\nRule: Give a direct, simple, plain-text answer ready to save as study notes.`;
+      const attachedImg = await getFirstAttachedImage(item.docs);
 
       runAiBtn.disabled = true;
-      runAiBtn.textContent = 'Comparing...';
+      runAiBtn.textContent = attachedImg ? 'Reading Photo...' : 'Comparing...';
       aiGrid.innerHTML = '';
 
-      const cards = AI_MODELS.map(m => {
+      let imageContext = '';
+      if (attachedImg) {
+        try {
+          const visionRes = await querySingleModel(
+            { id: 'gemini-3.5-flash', label: 'Gemini Vision', provider: 'gemini' },
+            'Describe everything visible in this image clearly—including all text, formulas, diagrams, and objects—in plain text.',
+            attachedImg
+          );
+          imageContext = visionRes.text;
+        } catch {
+          imageContext = '';
+        }
+      }
+
+      let q = '';
+      if (imageContext) {
+        q = `Topic: ${item.name}${savedNotes ? `\nNotes:\n${savedNotes}` : ''}\nAttached Image Details:\n${imageContext}\n\nRequest: ${userQuestion}\n\nAnswer the request directly and thoroughly using the image details and notes above. Do not repeat the question.`;
+      } else if (savedNotes) {
+        q = `Topic: ${item.name}\nNotes:\n${savedNotes}\n\nRequest: ${userQuestion}\n\nAnswer directly and thoroughly in clear, plain-text points. Do not repeat the question and do not mention any image.`;
+      } else {
+        q = `${userQuestion} (Topic: ${item.name})\n\nGive a direct, thorough, well-structured plain-text answer. Do not repeat the question and do not mention any image.`;
+      }
+
+      const cards = AI_MODELS.slice(0, 25).map((m, idx) => {
+        const access = getModelAccess(idx, m.id);
         const col = document.createElement('div');
         col.className = 'ai-col';
         const head = document.createElement('div');
         head.className = 'ai-col-head';
-        head.innerHTML = '<span>' + m.label + '</span>';
+        head.innerHTML = `<span>${m.label}</span><small style="opacity:0.75;">${access.tierLabel}</small>`;
         const body = document.createElement('div');
         body.className = 'ai-col-text';
-        body.textContent = 'Thinking...';
         const foot = document.createElement('div');
         foot.className = 'ai-col-foot';
         col.append(head, body, foot);
         aiGrid.appendChild(col);
-        return { model: m, col, head, body, foot, ok: false, text: '', ms: 99999 };
-      });
 
-      await Promise.all(
-        cards.map(async c => {
+        const cardObj = {
+          model: m,
+          col,
+          head,
+          body,
+          foot,
+          unlocked: access.unlocked,
+          runSingleCard: async () => {},
+          ok: false,
+          text: '',
+          ms: 99999
+        };
+
+        cardObj.runSingleCard = async () => {
+          body.textContent = 'Thinking...';
+          foot.innerHTML = '';
           try {
-            const res = await querySingleModel(c.model, q);
-            c.ok = true;
-            c.text = res.text;
-            c.ms = res.ms;
-            c.body.textContent = res.text;
+            const res = await querySingleModel(m, q, attachedImg);
+            cardObj.ok = true;
+            cardObj.text = res.text;
+            cardObj.ms = res.ms;
+            body.textContent = res.text;
 
             const writeBtn = document.createElement('button');
             writeBtn.type = 'button';
             writeBtn.className = 'write-note-btn';
             writeBtn.textContent = 'Write in Note';
             writeBtn.onclick = () => {
-              const header = '[' + c.model.label + ']\n';
-              item.notes = (item.notes.trim() ? item.notes.trim() + '\n\n' : '') + header + c.text;
+              const header = '[' + m.label + ']\n';
+              item.notes = (item.notes.trim() ? item.notes.trim() + '\n\n' : '') + header + res.text;
               notesBox.value = item.notes;
               noteBtn.textContent = item.docs.length ? 'Notes (' + item.docs.length + ')' : 'Notes •';
               save();
-              showWarning('Added ' + c.model.label + ' answer to notes!');
+              showWarning('Added ' + m.label + ' answer to notes!');
             };
-            c.foot.appendChild(writeBtn);
+            foot.appendChild(writeBtn);
           } catch (err: any) {
-            c.body.textContent = 'Error: ' + (err.message || 'Failed');
+            body.textContent = 'Error: ' + (err.message || 'Failed');
           }
-        })
-      );
+        };
+
+        if (!access.unlocked) {
+          body.textContent = `Locked (${access.tierLabel}). Watch a 5-second ad to view this AI free, or upgrade your plan.`;
+
+          const adBtn = document.createElement('button');
+          adBtn.type = 'button';
+          adBtn.className = 'write-note-btn';
+          adBtn.textContent = '🎬 Watch Ad (Free)';
+          adBtn.onclick = async () => {
+            const rewarded = await watchAdToUnlock(m.label, m.id);
+            if (rewarded) {
+              head.innerHTML = `<span>${m.label}</span><small style="color:#86efac;">Ad Unlocked</small>`;
+              await cardObj.runSingleCard();
+            }
+          };
+
+          const subBtn = document.createElement('button');
+          subBtn.type = 'button';
+          subBtn.className = 't-btn t-reset';
+          subBtn.style.marginLeft = '6px';
+          subBtn.textContent = access.tierLabel;
+          subBtn.onclick = async () => {
+            const res = await openSubscriptionPopup(m.label, m.id);
+            if (res === 'upgraded') {
+              refreshPlanBadge();
+              runAiBtn.click();
+            } else if (res === 'ad') {
+              const rewarded = await watchAdToUnlock(m.label, m.id);
+              if (rewarded) {
+                head.innerHTML = `<span>${m.label}</span><small style="color:#86efac;">Ad Unlocked</small>`;
+                await cardObj.runSingleCard();
+              }
+            }
+          };
+
+          foot.append(adBtn, subBtn);
+        } else {
+          body.textContent = 'Queued...';
+        }
+
+        return cardObj;
+      });
+
+      const unlockedCards = cards.filter(c => c.unlocked);
+      const BATCH_SIZE = 5;
+      for (let i = 0; i < unlockedCards.length; i += BATCH_SIZE) {
+        const slice = unlockedCards.slice(i, i + BATCH_SIZE);
+        runAiBtn.textContent = `Comparing (${Math.min(i + BATCH_SIZE, unlockedCards.length)}/${unlockedCards.length})...`;
+        await Promise.all(slice.map(c => c.runSingleCard()));
+      }
 
       const valid = cards.filter(c => c.ok && c.text.length > 20);
       if (valid.length > 0) {
@@ -744,9 +1132,13 @@ function render() {
         tag.textContent = '★ Best Pick';
         winner.head.appendChild(tag);
       }
+
       runAiBtn.disabled = false;
-      runAiBtn.textContent = 'Compare 10+ AIs';
+      runAiBtn.textContent = 'Compare 25 AIs';
     };
+// ============================================================================
+// PART 9 OF 10: OFFLINE FILE ATTACHMENTS & ADD TASK HANDLER
+// ============================================================================
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.multiple = true;
@@ -860,6 +1252,187 @@ function addTask() {
   save();
   render();
 }
+// ============================================================================
+// PART 10 OF 10: EVENT LISTENERS, ROLLOVER, SIDE MENU & INITIAL RENDER
+// ============================================================================
+const shareProgressBtn = el('shareProgressBtn');
+
+async function generateAndShareUniqueProgressCard() {
+  const curDate = datePicker?.value || localTodayStr();
+  const items = state.days[curDate] || [];
+  const doneCount = items.filter(t => t.done).length;
+  const totalCount = items.length;
+  const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+  let dayStudiedSec = 0;
+  for (const t of items) {
+    dayStudiedSec += Math.max(0, (Number(t.totalSec) || 0) - (Number(t.remSec) || 0));
+  }
+  const focusMins = Math.round(dayStudiedSec / 60);
+  const nickname = (localStorage.getItem(ALIAS_KEY) || '').trim() || 'Young Builder';
+
+  // Unique seed per user + date + stats so every shared card has a distinct geometric pattern & quote
+  const seedStr = `${nickname}-${curDate}-${doneCount}-${focusMins}`;
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+  }
+
+  const cardQuotes = [
+    'Small daily wins build unstoppable momentum.',
+    'Focused execution beats endless planning.',
+    'Zero excuses. One locked-in session at a time.',
+    'Consistency is my unfair advantage.',
+    'Built today. Ready for tomorrow.'
+  ];
+  const chosenQuote = cardQuotes[hash % cardQuotes.length];
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // 1. Deep Obsidian & Gold Radial Backdrop
+  const bg = ctx.createRadialGradient(540, 340, 60, 540, 675, 980);
+  bg.addColorStop(0, '#241e08');
+  bg.addColorStop(0.55, '#0b0b0b');
+  bg.addColorStop(1, '#000000');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  // 2. Unique Seeded 3D Orbital Rings (Distinct per post!)
+  ctx.save();
+  ctx.translate(540, 560);
+  for (let r = 0; r < 6; r++) {
+    const angle = ((hash >> (r * 3)) & 31) * 0.12 + r * 0.45;
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.strokeStyle = `rgba(255, 226, 11, ${0.07 + r * 0.025})`;
+    ctx.lineWidth = 2 + (r % 2);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 260 + r * 48, 95 + r * 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+ // 3. Outer Gold Frame
+  ctx.strokeStyle = 'rgba(255, 226, 11, 0.45)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(44, 44, 992, 1262);
+
+  // 4. Header Branding
+  ctx.fillStyle = '#655c15';
+  ctx.font = '900 54px system-ui, -apple-system, sans-serif';
+  ctx.fillText('CALTHI™', 90, 135);
+
+  ctx.fillStyle = '#a3a3a3';
+  ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText('DAILY EXECUTION RECEIPT • ' + curDate, 90, 175);
+
+    const streak = getCurrentStreak();
+
+  // 5. User Badge + Streak Pill
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 42px system-ui, -apple-system, sans-serif';
+  ctx.fillText(nickname, 90, 275);
+
+  ctx.fillStyle = '#61580f';
+  ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`🔥 ${streak}-Day Streak`, 90, 322);
+
+  // 6. Progress Ring
+  const ringX = 540;
+  const ringY = 560;
+  const radius = 195;
+  ctx.beginPath();
+  ctx.arc(ringX, ringY, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 26;
+  ctx.stroke();
+
+  if (pct > 0) {
+    ctx.beginPath();
+    ctx.arc(ringX, ringY, radius, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct) / 100);
+    ctx.strokeStyle = '#655c15';
+    ctx.lineWidth = 26;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#655c15';
+  ctx.font = '900 92px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${pct}%`, ringX, ringY + 22);
+
+  ctx.fillStyle = '#d4d4d4';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText('DAILY GOAL COMPLETE', ringX, ringY + 64);
+  ctx.textAlign = 'left';
+
+  // 7. Two Stat Boxes (Tasks Done & Focus Minutes)
+  const drawStatBox = (bx: number, by: number, bw: number, bh: number, label: string, val: string) => {
+    ctx.fillStyle = 'rgba(255, 226, 11, 0.08)';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = 'rgba(255, 226, 11, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = '#655c15';
+    ctx.font = '900 52px system-ui, -apple-system, sans-serif';
+    ctx.fillText(val, bx + 28, by + 76);
+
+    ctx.fillStyle = '#cccccc';
+    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(label, bx + 28, by + 116);
+  };
+
+  drawStatBox(90, 830, 430, 145, 'TASKS COMPLETED', `${doneCount} / ${totalCount}`);
+  drawStatBox(560, 830, 430, 145, 'FOCUS TIME LOGGED', `${focusMins} mins`);
+
+  // 8. Unique Motivational Footer & Live App Link
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'italic 600 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`"${chosenQuote}"`, 90, 1075);
+
+  ctx.fillStyle = '#655c15';
+  ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Track your focus & compare 25 AIs → calthi.review', 90, 1235);
+
+  const shareText = `My CALTHI™ Progress (${curDate}): ${doneCount}/${totalCount} tasks done (${pct}%) & ${focusMins} mins focused! 🚀 Try it free: https://calthi.review`;
+
+  canvas.toBlob(async blob => {
+    if (!blob) return;
+    const file = new File([blob], `CALTHI_Progress_${curDate}.png`, { type: 'image/png' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: 'My CALTHI™ Daily Progress',
+          text: shareText,
+          files: [file]
+        });
+        return;
+      } catch {}
+    }
+
+    // Desktop fallback: download PNG card + copy caption
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CALTHI_Progress_${curDate}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    await copyText(shareText, 'progress card & caption');
+  }, 'image/png');
+}
+
+if (shareProgressBtn) {
+  shareProgressBtn.onclick = () => {
+    generateAndShareUniqueProgressCard();
+  };
+}
+
 if (addBtn) addBtn.onclick = addTask;
 if (taskInput) {
   taskInput.onkeydown = (e: KeyboardEvent) => {
@@ -893,7 +1466,7 @@ if (openCalBtn && calPanel) {
     renderCalendar();
   };
 }
-
+ 
 if (prevMonthBtn) {
   prevMonthBtn.onclick = () => {
     calMonth--;
@@ -990,47 +1563,6 @@ if (headerUser) {
   }
 }
 
-const wpClearBtn = el('wpClearBtn');
-const wpInput = el('wpInput');
-let currentWpUrl: string | null = null;
-
-async function applySavedWallpaper() {
-  try {
-    const rec = await getDocFile('calthi_wallpaper');
-    if (currentWpUrl) URL.revokeObjectURL(currentWpUrl);
-    if (!rec || !rec.blob) {
-      document.body.style.backgroundImage = '';
-      document.body.classList.remove('has-wallpaper');
-      if (wpClearBtn) wpClearBtn.style.display = 'none';
-      return;
-    }
-    currentWpUrl = URL.createObjectURL(rec.blob);
-    document.body.style.backgroundImage = 'url("' + currentWpUrl + '")';
-    document.body.classList.add('has-wallpaper');
-    if (wpClearBtn) wpClearBtn.style.display = 'inline-block';
-  } catch {}
-}
-
-if (wpInput) {
-  wpInput.onchange = async () => {
-    const file = wpInput.files && wpInput.files[0];
-    if (!file) return;
-    await putDocFile({ id: 'calthi_wallpaper', name: file.name, type: file.type, size: file.size, blob: file });
-    wpInput.value = '';
-    await applySavedWallpaper();
-    showWarning('Wallpaper updated!');
-  };
-}
-
-if (wpClearBtn) {
-  wpClearBtn.onclick = async () => {
-    await deleteDocFile('calthi_wallpaper').catch(() => {});
-    await applySavedWallpaper();
-    showWarning('Wallpaper reset to default black.');
-  };
-}
-
-applySavedWallpaper();
+ensureMonetizationModals();
 syncLeaderboardLive();
 render();
-

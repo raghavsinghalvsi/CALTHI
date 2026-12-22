@@ -1,26 +1,37 @@
 export {};
 
-function init3DBackground() {
-  const canvas = document.createElement('canvas');
-  canvas.id = 'calthi3dBg';
-  Object.assign(canvas.style, {
+function init3DSolarSystem() {
+  const wrap = document.createElement('div');
+  wrap.id = 'calthi3dScene';
+  Object.assign(wrap.style, {
     position: 'fixed',
     inset: '0',
     width: '100%',
     height: '100%',
-    zIndex: '-1',
+    zIndex: '0',
     pointerEvents: 'none',
-    transition: 'opacity 0.3s ease'
+    overflow: 'hidden',
+    transition: 'opacity 0.35s ease'
   });
-  document.body.prepend(canvas);
+  document.body.prepend(wrap);
+
+  const canvas = document.createElement('canvas');
+  Object.assign(canvas.style, {
+    width: '100%',
+    height: '100%',
+    display: 'block'
+  });
+  wrap.appendChild(canvas);
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   let w = 0;
   let h = 0;
-  let mx = 0;
-  let my = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let camX = 0;
+  let camY = 0;
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -33,128 +44,269 @@ function init3DBackground() {
   resize();
   window.addEventListener('resize', resize);
 
+  // Desktop cursor tilt
   window.addEventListener('pointermove', e => {
-    mx = (e.clientX / Math.max(w, 1) - 0.5) * 0.9;
-    my = (e.clientY / Math.max(h, 1) - 0.5) * 0.9;
+    targetX = e.clientX / Math.max(w, 1) - 0.5;
+    targetY = e.clientY / Math.max(h, 1) - 0.5;
   });
 
-  // 3D Octahedron vertices & edges
-  const octVerts = [
-    [0, 1.4, 0], [0, -1.4, 0],
-    [1.2, 0, 0], [-1.2, 0, 0],
-    [0, 0, 1.2], [0, 0, -1.2]
-  ];
-  const octEdges: [number, number][] = [
-    [0, 2], [0, 3], [0, 4], [0, 5],
-    [1, 2], [1, 3], [1, 4], [1, 5],
-    [2, 4], [4, 3], [3, 5], [5, 2]
-  ];
+  // Mobile touch tilt
+  window.addEventListener(
+    'touchmove',
+    e => {
+      if (e.touches && e.touches[0]) {
+        targetX = e.touches[0].clientX / Math.max(w, 1) - 0.5;
+        targetY = e.touches[0].clientY / Math.max(h, 1) - 0.5;
+      }
+    },
+    { passive: true }
+  );
 
-  // Floating 3D background particles
-  const stars = Array.from({ length: 48 }, () => ({
-    x: (Math.random() - 0.5) * 14,
-    y: (Math.random() - 0.5) * 10,
-    z: Math.random() * 8 + 2,
-    r: Math.random() * 1.8 + 0.8
+  // Deep Space Starfield
+  const stars = Array.from({ length: 140 }, () => ({
+    x: (Math.random() - 0.5) * 2.4,
+    y: (Math.random() - 0.5) * 2.4,
+    z: Math.random() * 1.8 + 0.4,
+    size: Math.random() * 1.6 + 0.5,
+    twinkle: Math.random() * Math.PI * 2
   }));
 
-  function project(x: number, y: number, z: number, cx: number, cy: number, scale: number) {
-    const fov = 4.2;
-    const pz = z + fov;
-    if (pz <= 0.2) return null;
-    const f = (fov / pz) * scale;
-    return { x: cx + x * f, y: cy + y * f, s: f };
-  }
+  // 8 Planets of the Solar System
+  const planets = [
+    { name: 'Mercury', orbit: 0.42, radius: 4.2, speed: 1.65, angle: 0.4, tilt: 0.08, c1: '#d6d3d1', c2: '#57534e' },
+    { name: 'Venus',   orbit: 0.62, radius: 6.5, speed: 1.25, angle: 2.1, tilt: 0.04, c1: '#fde68a', c2: '#b45309' },
+    { name: 'Earth',   orbit: 0.86, radius: 7.4, speed: 1.00, angle: 3.8, tilt: 0.02, c1: '#60a5fa', c2: '#1d4ed8', hasMoon: true },
+    { name: 'Mars',    orbit: 1.10, radius: 5.6, speed: 0.82, angle: 5.1, tilt: 0.05, c1: '#fb7185', c2: '#9f1239' },
+    { name: 'Jupiter', orbit: 1.52, radius: 14.5, speed: 0.52, angle: 1.2, tilt: 0.03, c1: '#fed7aa', c2: '#9a3412' },
+    { name: 'Saturn',  orbit: 1.98, radius: 12.2, speed: 0.38, angle: 4.4, tilt: 0.06, c1: '#fef08a', c2: '#a16207', hasRing: true },
+    { name: 'Uranus',  orbit: 2.40, radius: 9.2, speed: 0.27, angle: 2.7, tilt: 0.04, c1: '#a5f3fc', c2: '#0e7490' },
+    { name: 'Neptune', orbit: 2.78, radius: 8.8, speed: 0.21, angle: 0.9, tilt: 0.05, c1: '#93c5fd', c2: '#1e3a8a' }
+  ];
 
-  function rotate(x: number, y: number, z: number, ax: number, ay: number) {
-    // Rotate around Y
-    const cosY = Math.cos(ay);
-    const sinY = Math.sin(ay);
-    const x1 = x * cosY - z * sinY;
-    const z1 = x * sinY + z * cosY;
+  // Asteroid Belt between Mars and Jupiter
+  const asteroids = Array.from({ length: 90 }, () => ({
+    orbit: 1.26 + Math.random() * 0.14,
+    angle: Math.random() * Math.PI * 2,
+    speed: 0.62 + Math.random() * 0.12,
+    yOff: (Math.random() - 0.5) * 0.06,
+    size: Math.random() * 1.4 + 0.6
+  }));
 
-    // Rotate around X
-    const cosX = Math.cos(ax);
-    const sinX = Math.sin(ax);
-    const y2 = y * cosX - z1 * sinX;
-    const z2 = y * sinX + z1 * cosX;
+  function project3D(x: number, y: number, z: number, tiltX: number, tiltZ: number, cx: number, cy: number, scale: number) {
+    const cz = Math.cos(tiltZ);
+    const sz = Math.sin(tiltZ);
+    const x1 = x * cz - y * sz;
+    const y1 = x * sz + y * cz;
 
-    return [x1, y2, z2];
+    const cxA = Math.cos(tiltX);
+    const sxA = Math.sin(tiltX);
+    const y2 = y1 * cxA - z * sxA;
+    const z2 = y1 * sxA + z * cxA;
+
+    const fov = 5.2;
+    const depth = z2 + fov;
+    if (depth <= 0.3) return null;
+    const f = (fov / depth) * scale;
+    return { x: cx + x1 * f, y: cy + y2 * f, z: z2, factor: f / scale };
   }
 
   let t = 0;
-  function frame() {
+  function renderFrame() {
     t += 0.008;
+    camX += (targetX - camX) * 0.07;
+    camY += (targetY - camY) * 0.07;
 
-    // Hide 3D canvas automatically if user uploaded a custom wallpaper
     const hasWp = document.body.classList.contains('has-wallpaper');
-    canvas.style.opacity = hasWp ? '0' : '1';
+    wrap.style.opacity = hasWp ? '0' : '1';
     if (hasWp) {
-      requestAnimationFrame(frame);
+      requestAnimationFrame(renderFrame);
       return;
     }
 
     const isLight = document.body.classList.contains('light-mode');
     ctx!.clearRect(0, 0, w, h);
 
-    const goldStroke = isLight ? 'rgba(154, 114, 0, 0.24)' : 'rgba(255, 226, 11, 0.22)';
-    const goldGlow = isLight ? 'rgba(154, 114, 0, 0.10)' : 'rgba(255, 226, 11, 0.08)';
-    const dotFill = isLight ? 'rgba(154, 114, 0, 0.35)' : 'rgba(255, 226, 11, 0.40)';
+    // Responsive expansion: fills full portrait mobile screen AND full wide laptop screen
+    const isMobile = w < 700;
+    const cx = w * 0.5 + camX * (isMobile ? 28 : 65);
+    const cy = h * 0.5 + camY * (isMobile ? 35 : 50);
 
-    // 1. Floating 3D Depth Particles
+    const baseScale = isMobile
+      ? Math.max(w * 0.42, h * 0.24)
+      : Math.max(w * 0.28, h * 0.34);
+
+    const tiltX = (isMobile ? 0.62 : 1.05) + camY * 0.65;
+    const tiltZ = (isMobile ? -0.58 : -0.22) + camX * 0.45;
+
+    // 1. Background Stars
     for (const st of stars) {
-      st.z -= 0.012;
-      if (st.z < 1) st.z = 9;
-      const p = project(st.x + mx * 1.4, st.y + my * 1.4, st.z, w * 0.5, h * 0.5, Math.min(w, h) * 0.22);
-      if (!p) continue;
+      const sx = w * 0.5 + (st.x + (camX * 0.35) / st.z) * (w * 0.5);
+      const sy = h * 0.5 + (st.y + (camY * 0.35) / st.z) * (h * 0.5);
+      const alpha = 0.25 + 0.35 * Math.sin(t * 2 + st.twinkle);
       ctx!.beginPath();
-      ctx!.arc(p.x, p.y, st.r * (p.s / 120), 0, Math.PI * 2);
-      ctx!.fillStyle = dotFill;
+      ctx!.arc(sx, sy, st.size, 0, Math.PI * 2);
+      ctx!.fillStyle = isLight
+        ? `rgba(140, 100, 0, ${alpha * 0.55})`
+        : `rgba(255, 245, 200, ${alpha})`;
       ctx!.fill();
     }
 
-    // 2. Hero 3D Wireframe Polyhedron (Top-Right) & Secondary Polyhedron (Bottom-Left)
-    const shapes = [
-      { cx: w * 0.82, cy: h * 0.24, scale: Math.min(w, h) * 0.16, ax: t * 0.9 + my, ay: t * 1.2 + mx },
-      { cx: w * 0.16, cy: h * 0.78, scale: Math.min(w, h) * 0.13, ax: -t * 0.7 + my, ay: -t * 1.0 + mx }
-    ];
+    // 2. 3D Orbital Rings for All 8 Planets
+    const orbitSteps = 96;
+    for (const p of planets) {
+      ctx!.beginPath();
+      let started = false;
+      for (let i = 0; i <= orbitSteps; i++) {
+        const a = (i / orbitSteps) * Math.PI * 2;
+        const ox = Math.cos(a) * p.orbit;
+        const oy = Math.sin(a) * p.tilt;
+        const oz = Math.sin(a) * p.orbit;
+        const pt = project3D(ox, oy, oz, tiltX, tiltZ, cx, cy, baseScale);
+        if (!pt) continue;
+        if (!started) {
+          ctx!.moveTo(pt.x, pt.y);
+          started = true;
+        } else {
+          ctx!.lineTo(pt.x, pt.y);
+        }
+      }
+      ctx!.strokeStyle = isLight ? 'rgba(154, 114, 0, 0.18)' : 'rgba(255, 226, 11, 0.14)';
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+    }
 
-    for (const sh of shapes) {
-      const projected = octVerts.map(([vx, vy, vz]) => {
-        const [rx, ry, rz] = rotate(vx, vy, vz, sh.ax, sh.ay);
-        return project(rx, ry, rz, sh.cx, sh.cy, sh.scale);
+    // 3. Collect Renderable 3D Bodies (Sun + Planets + Moon + Asteroids) for Depth Sorting
+    type RenderItem = { z: number; draw: () => void };
+    const queue: RenderItem[] = [];
+
+    // Sun at (0, 0, 0)
+    const sunProj = project3D(0, 0, 0, tiltX, tiltZ, cx, cy, baseScale);
+    if (sunProj) {
+      queue.push({
+        z: sunProj.z,
+        draw: () => {
+          const sr = 24 * sunProj.factor;
+          const corona = ctx!.createRadialGradient(sunProj.x, sunProj.y, sr * 0.2, sunProj.x, sunProj.y, sr * 3.4);
+          corona.addColorStop(0, 'rgba(255, 235, 120, 0.75)');
+          corona.addColorStop(0.35, 'rgba(255, 190, 11, 0.28)');
+          corona.addColorStop(1, 'transparent');
+          ctx!.fillStyle = corona;
+          ctx!.beginPath();
+          ctx!.arc(sunProj.x, sunProj.y, sr * 3.4, 0, Math.PI * 2);
+          ctx!.fill();
+
+          const core = ctx!.createRadialGradient(
+            sunProj.x - sr * 0.25,
+            sunProj.y - sr * 0.25,
+            sr * 0.1,
+            sunProj.x,
+            sunProj.y,
+            sr
+          );
+          core.addColorStop(0, '#ffffff');
+          core.addColorStop(0.45, '#ffe20b');
+          core.addColorStop(1, '#d97706');
+          ctx!.fillStyle = core;
+          ctx!.beginPath();
+          ctx!.arc(sunProj.x, sunProj.y, sr, 0, Math.PI * 2);
+          ctx!.fill();
+        }
+      });
+    }
+
+    // Asteroids
+    for (const ast of asteroids) {
+      const a = ast.angle + t * ast.speed;
+      const pt = project3D(Math.cos(a) * ast.orbit, ast.yOff, Math.sin(a) * ast.orbit, tiltX, tiltZ, cx, cy, baseScale);
+      if (!pt) continue;
+      queue.push({
+        z: pt.z,
+        draw: () => {
+          ctx!.beginPath();
+          ctx!.arc(pt.x, pt.y, ast.size * pt.factor, 0, Math.PI * 2);
+          ctx!.fillStyle = isLight ? 'rgba(120, 100, 70, 0.35)' : 'rgba(200, 190, 160, 0.35)';
+          ctx!.fill();
+        }
+      });
+    }
+
+    // 8 Planets (+ Moon & Saturn Rings)
+    for (const p of planets) {
+      const a = p.angle + t * p.speed;
+      const px = Math.cos(a) * p.orbit;
+      const py = Math.sin(a) * p.tilt;
+      const pz = Math.sin(a) * p.orbit;
+      const pt = project3D(px, py, pz, tiltX, tiltZ, cx, cy, baseScale);
+      if (!pt) continue;
+
+      queue.push({
+        z: pt.z,
+        draw: () => {
+          const r = Math.max(2.2, p.radius * pt.factor);
+
+          // Saturn's 3D Ring
+          if (p.hasRing) {
+            ctx!.save();
+            ctx!.translate(pt.x, pt.y);
+            ctx!.rotate(-0.35);
+            ctx!.strokeStyle = isLight ? 'rgba(161, 98, 7, 0.55)' : 'rgba(254, 240, 138, 0.55)';
+            ctx!.lineWidth = Math.max(1.5, 3.2 * pt.factor);
+            ctx!.beginPath();
+            ctx!.ellipse(0, 0, r * 2.25, r * 0.68, 0, 0, Math.PI * 2);
+            ctx!.stroke();
+            ctx!.restore();
+          }
+
+          // 3D Shaded Planet Sphere
+          const grad = ctx!.createRadialGradient(pt.x - r * 0.32, pt.y - r * 0.32, r * 0.1, pt.x, pt.y, r);
+          grad.addColorStop(0, p.c1);
+          grad.addColorStop(1, p.c2);
+          ctx!.fillStyle = grad;
+          ctx!.beginPath();
+          ctx!.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+          ctx!.fill();
+        }
       });
 
-      // Subtle radial glow behind 3D object
-      const grad = ctx!.createRadialGradient(sh.cx, sh.cy, 4, sh.cx, sh.cy, sh.scale * 1.3);
-      grad.addColorStop(0, goldGlow);
-      grad.addColorStop(1, 'transparent');
-      ctx!.fillStyle = grad;
-      ctx!.beginPath();
-      ctx!.arc(sh.cx, sh.cy, sh.scale * 1.3, 0, Math.PI * 2);
-      ctx!.fill();
-
-      ctx!.strokeStyle = goldStroke;
-      ctx!.lineWidth = 1.3;
-      for (const [a, b] of octEdges) {
-        const pa = projected[a];
-        const pb = projected[b];
-        if (!pa || !pb) continue;
-        ctx!.beginPath();
-        ctx!.moveTo(pa.x, pa.y);
-        ctx!.lineTo(pb.x, pb.y);
-        ctx!.stroke();
+      // Earth's Orbiting Moon
+      if (p.hasMoon) {
+        const ma = t * 4.2;
+        const mPt = project3D(
+          px + Math.cos(ma) * 0.085,
+          py + Math.sin(ma) * 0.02,
+          pz + Math.sin(ma) * 0.085,
+          tiltX,
+          tiltZ,
+          cx,
+          cy,
+          baseScale
+        );
+        if (mPt) {
+          queue.push({
+            z: mPt.z,
+            draw: () => {
+              ctx!.beginPath();
+              ctx!.arc(mPt.x, mPt.y, Math.max(1.4, 2.2 * mPt.factor), 0, Math.PI * 2);
+              ctx!.fillStyle = isLight ? '#64748b' : '#e2e8f0';
+              ctx!.fill();
+            }
+          });
+        }
       }
     }
 
-    requestAnimationFrame(frame);
+    // Painter's Algorithm: draw farthest objects first, closest objects last
+    queue.sort((a, b) => b.z - a.z);
+    for (const item of queue) item.draw();
+
+    requestAnimationFrame(renderFrame);
   }
 
-  requestAnimationFrame(frame);
+  requestAnimationFrame(renderFrame);
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init3DBackground);
+document.addEventListener('DOMContentLoaded', init3DSolarSystem);
 } else {
-  init3DBackground();
+init3DSolarSystem();
 }

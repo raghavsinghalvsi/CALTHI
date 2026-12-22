@@ -9,7 +9,11 @@
 <body>
   <div class="wp-bar">
     <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+    <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
+    <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
+    <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
   </div>
+
 
   <div class="app">
     <div class="header">
@@ -19,14 +23,19 @@
 
     <a href="index.html" class="ext-link" style="margin-bottom: 14px; display: inline-block;">← Back to Home</a>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
       <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0;">🏆 Live Study Leaderboard</h2>
-      <span id="livePulse" style="color: #86efac; font-size: 0.75rem; font-weight: 700;">● LIVE</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="livePulse" style="color: #86efac; font-size: 0.75rem; font-weight: 700;">● LIVE</span>
+        <button type="button" id="shareRankBtn" class="t-btn" style="width:auto; padding:6px 12px; font-size:0.76rem;">
+          🏆 Share My Rank
+        </button>
+      </div>
     </div>
+
     <p class="slide-text" style="margin-bottom: 14px;">
       Real-time rankings by focus minutes &amp; tasks completed. Claim or log in to your password-protected nickname in <strong>Menu → Account</strong>.
     </p>
-
     <div class="compare-table-wrap">
       <table class="compare-table" id="lbTable">
         <thead>

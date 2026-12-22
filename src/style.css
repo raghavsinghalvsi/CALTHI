@@ -1095,4 +1095,185 @@ body.light-mode .ext-link:hover {
   color: #000000;
   text-decoration: underline;
 }
+/* ==========================================================================
+   FIX CLIPPED LEFT COLUMN ON MOBILE + DARK MENU BUTTONS IN LIGHT MODE
+   ========================================================================== */
 
+/* 1. Center .app cleanly on mobile with zero left-side clipping */
+html, body {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+.app {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 54px 14px 32px;
+  box-sizing: border-box;
+}
+
+/* 2. Make the Comparison Table fit mobile cleanly with full left-edge visibility */
+.compare-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
+
+.compare-table th:first-child,
+.compare-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 128px;
+  max-width: 145px;
+  padding-left: 10px;
+  padding-right: 8px;
+  text-align: left;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.3;
+  background: #141414;
+  border-right: 1px solid #2e2e2e;
+}
+
+.compare-table thead th:first-child {
+  background: #101010;
+  z-index: 4;
+}
+
+/* 3. Light Mode Table Readability (Darker green checkmarks + clean sticky column) */
+body.light-mode .compare-table th:first-child,
+body.light-mode .compare-table td:first-child {
+  background: #ffffff;
+  color: #141414;
+  border-right: 1px solid #dcd7c9;
+}
+
+body.light-mode .compare-table thead th:first-child {
+  background: #f0ede4;
+  color: #8a6400;
+}
+
+body.light-mode .chk {
+  color: #15803d; /* Deep emerald green so checkmarks pop on white */
+}
+
+/* 4. Fix Slide-Out Side Menu Buttons in Light Mode (White cards with crisp dark text) */
+body.light-mode .side-menu {
+  background: #f6f5f0;
+  border-right: 1px solid #d4cfc0;
+}
+
+body.light-mode .side-nav a {
+  background: #ffffff !important;
+  color: #141414 !important;
+  border: 1px solid #d4cfc0 !important;
+}
+
+body.light-mode .side-nav a:hover {
+  border-color: #9a7200 !important;
+  color: #8a6400 !important;
+}
+
+body.light-mode .close-menu-btn {
+  background: #ffffff;
+  color: #141414;
+  border: 1px solid #d4cfc0;
+}
+/* ==========================================================================
+   OVERRIDE BODY FLEXBOX CENTERING (FIXES LEFT-EDGE CLIPPING ON ALL PAGES)
+   ========================================================================== */
+
+html, body {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.app {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  padding: 56px 14px 36px !important;
+  box-sizing: border-box !important;
+}
+
+/* Ensure headings and text wrap cleanly inside mobile viewport */
+.app h1, .app h2, .app h3, .app p, .diff-section, .guide-card {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* Fix Light Mode Buttons & Links (.ext-link, Edit Nickname, Back to Home) */
+body.light-mode .ext-link,
+body.light-mode a.ext-link {
+  background: #ffffff !important;
+  color: #8a6400 !important;
+  border: 1px solid #cfc9ba !important;
+}
+
+body.light-mode .ext-link:hover,
+body.light-mode a.ext-link:hover {
+  background: #f0ede4 !important;
+  border-color: #9a7200 !important;
+  color: #141414 !important;
+}
+
+/* Make inline yellow headings readable on Light Mode subpages (user.html, etc.) */
+body.light-mode h2[style*="ffe20b"],
+body.light-mode h3[style*="ffe20b"] {
+  color: #8a6400 !important;
+}
+/* ==========================================================================
+   KEEP DESKTOP COMPACT (720px) + FIX LIGHT MODE GUIDE PARAGRAPHS
+   ========================================================================== */
+
+.app {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  padding: 56px 14px 36px !important;
+  box-sizing: border-box !important;
+}
+
+
+/* Fix light-grey paragraphs inside How to Use cards in Light Mode */
+body.light-mode .guide-card p,
+body.light-mode .guide-card li,
+body.light-mode .guide-list p {
+  color: #333333 !important;
+}
+
+body.light-mode .guide-card h3 {
+  color: #8a6400 !important;
+}
+
+/* ==========================================================================
+   FORCE COMPACT 480px CENTERED COLUMN ON ALL PAGE WRAPPERS
+   ========================================================================== */
+
+.app,
+.container,
+main,
+body > div:not(.wp-bar):not(.side-menu):not(.menu-backdrop):not(.fs-timer-overlay):not(.del-modal-overlay) {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+  box-sizing: border-box !important;
+  position: relative;
+  z-index: 1
+}

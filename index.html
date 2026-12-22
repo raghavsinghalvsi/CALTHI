@@ -51,6 +51,9 @@
       <h1 class="name">CALTHI</h1>
       <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
       <p id="headerUser" class="header-user" style="display: none;"></p>
+        <div id="streakBadge" style="display:inline-block; margin-top:8px; padding:4px 12px; border-radius:999px; background:rgba(255,226,11,0.14); border:1px solid rgba(101, 109, 14, 0.823); color:#786d15; font-size:0.78rem; font-weight:800;">
+        🔥 0-Day Streak
+      </div>
     </div>
 
     <div class="row">
@@ -91,6 +94,7 @@
     <div class="action-bar">
       <button id="missBtn" class="miss-btn">Missed Today → Shift to Next Day</button>
       <button id="copyAllBtn" class="copy-all-btn" type="button">Copy Day Plan</button>
+      <button type="button" id="shareProgressBtn" class="t-btn">📸 Share Progress</button>
     </div>
 
     <div id="warnBox" class="warn"></div>
@@ -100,7 +104,7 @@
 
    
 
-    <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0 0 14px;">How to Use CALTHI</h2>
+    <h2 style="color: #71650d; font-size: 1.2rem; margin: 0 0 14px; text-align: center;">How to Use CALTHI</h2>
 
     <div class="guide-list">
       <div class="guide-card">
@@ -248,6 +252,29 @@
       <div class="del-modal-actions">
         <button type="button" id="delCancelBtn" class="t-btn t-reset">Cancel</button>
         <button type="button" id="delConfirmBtn" class="fs-stop-btn" style="min-width:auto; padding:8px 16px; font-size:0.85rem;">Delete</button>
+      </div>
+    </div>
+  </div>
+  <!-- Rewarded Ad Unlock Modal -->
+  <div id="adModalOverlay" class="del-modal-overlay" aria-hidden="true">
+    <div class="del-modal-box" style="text-align: center;">
+      <div style="font-size: 0.72rem; letter-spacing: 0.14em; color: #ffe20b; font-weight: 800; margin-bottom: 6px;">
+        SPONSORED • CALTHI REWARDED AD
+      </div>
+      <h3 id="adModalTitle" class="del-modal-title">Unlocking AI Model...</h3>
+      <p id="adModalMsg" class="del-modal-msg">
+        Watch this 5-second sponsor message to unlock this AI model for free!
+      </p>
+      <div style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+        <div style="font-weight: 800; color: #ffe20b; margin-bottom: 4px;">CALTHI™ Focus Challenge</div>
+        <div style="font-size: 0.78rem; color: #ccc;">Complete 25 mins today &amp; climb the Live Leaderboard!</div>
+      </div>
+      <div id="adCountdownText" style="font-weight: 800; color: #86efac; margin-bottom: 12px;">
+        Reward ready in 5s...
+      </div>
+      <div class="del-modal-actions" style="justify-content: center;">
+        <button type="button" id="adCloseBtn" class="t-btn t-reset">Cancel</button>
+        <button type="button" id="adClaimBtn" class="t-btn" disabled>Claim Free AI</button>
       </div>
     </div>
   </div>
