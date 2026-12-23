@@ -1277,3 +1277,72 @@ body > div:not(.wp-bar):not(.side-menu):not(.menu-backdrop):not(.fs-timer-overla
   position: relative;
   z-index: 1
 }
+body.light-mode #navReviewScore {
+  color: #8a6400 !important;
+  border-color: rgba(138, 100, 0, 0.45) !important;
+}
+body.light-mode #navReviewBar {
+  background: #534b0d !important;
+}
+/* ==========================================================================
+   TOP 15 FAQS ACCORDION STYLES
+   ========================================================================== */
+.faq-list {
+  display: grid;
+  gap: 8px;
+}
+.faq-item {
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 10px;
+  padding: 10px 14px;
+  transition: border-color 0.2s ease;
+}
+.faq-item[open] {
+  border-color: #ffe20b;
+}
+.faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #5c5310;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item summary::after {
+  content: '+';
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #5a5215;
+}
+.faq-item[open] summary::after {
+  content: '−';
+}
+.faq-item p {
+  margin: 8px 0 2px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #d4d4d4;
+}
+
+/* Light Mode FAQ Overrides */
+body.light-mode .faq-item {
+  background: #ffffff;
+  border-color: #dcd7c9;
+}
+body.light-mode .faq-item[open] {
+  border-color: #9a7200;
+}
+body.light-mode .faq-item summary,
+body.light-mode .faq-item summary::after {
+  color: #8a6400;
+}
+body.light-mode .faq-item p {
+  color: #262626;
+}

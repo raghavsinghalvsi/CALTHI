@@ -21,7 +21,7 @@
 
     <a href="index.html" class="ext-link" style="margin-bottom: 16px; display: inline-block;">← Back to Home</a>
 
-    <h2 style="color: #ffe20b; font-size: 1.25rem; margin: 0 0 6px;">Plans & AI Tiers</h2>
+    <h2 style="color: #6d6315; font-size: 1.25rem; margin: 0 0 6px;">Plans & AI Tiers</h2>
     <p class="slide-text" style="margin-bottom: 16px;">
       Start free with built-in Sarvam AI 🇮🇳, or upgrade anytime for multi-model AI, Nano Banana image generation, and higher limits.
     </p>
@@ -78,7 +78,7 @@
     </div>
 
     <!-- Top-Up Add-Ons -->
-    <h3 style="color: #ffe20b; font-size: 1.05rem; margin: 22px 0 10px;">Top-Up Add-Ons (Anytime Boosters)</h3>
+    <h3 style="color: #6a6011; font-size: 1.05rem; margin: 22px 0 10px;">Top-Up Add-Ons (Anytime Boosters)</h3>
     <div class="addons-grid">
       <div class="addon-card">
         <div>
@@ -98,7 +98,7 @@
     </div>
   </div>
       <!-- Feature Comparison Table -->
-    <h3 style="color: #ffe20b; font-size: 1.05rem; margin: 24px 0 10px;">Compare All Plans</h3>
+    <h3 style="color: #524a0b; font-size: 1.05rem; margin: 24px 0 10px;">Compare All Plans</h3>
     <div class="compare-table-wrap">
       <table class="compare-table">
         <thead>
@@ -181,6 +181,55 @@
     </div>
     <script type="module" src="/src/Theme.ts"></script>
 
+  <script type="module">
+    const PLAN_KEY = 'calthi_user_plan';
+    const PLAN_EXPIRY_KEY = 'calthi_plan_expires_at';
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+    function getActivePlan() {
+      const p = localStorage.getItem(PLAN_KEY) || 'free';
+      if (p !== 'pro49' && p !== 'super99') return 'free';
+      const exp = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
+      if (exp > 0 && Date.now() > exp) {
+        localStorage.setItem(PLAN_KEY, 'free');
+        localStorage.removeItem(PLAN_EXPIRY_KEY);
+        return 'free';
+      }
+      return p;
+    }
+
+    function activatePlan(plan, label) {
+      localStorage.setItem(PLAN_KEY, plan);
+      if (plan === 'pro49' || plan === 'super99') {
+        localStorage.setItem(PLAN_EXPIRY_KEY, String(Date.now() + THIRTY_DAYS_MS));
+      } else {
+        localStorage.removeItem(PLAN_EXPIRY_KEY);
+      }
+      alert(label + ' activated for 30 days (1 month)! Return to Home to use your unlocked AI models.');
+      updatePlanButtons();
+    }
+
+    function updatePlanButtons() {
+      const current = getActivePlan();
+      document.querySelectorAll('button, a.t-btn').forEach(btn => {
+        const id = (btn.id || '').toLowerCase();
+        const txt = (btn.textContent || '').toLowerCase();
+
+        if (id.includes('free') || txt.includes('free') || txt.includes('₹0')) {
+          btn.textContent = current === 'free' ? '✓ Active (Free Core)' : 'Switch to Free (₹0)';
+          btn.onclick = e => { e.preventDefault(); activatePlan('free', 'Free Core (Models 1–5)'); };
+        } else if (id.includes('pro') || txt.includes('49')) {
+          btn.textContent = current === 'pro49' ? '✓ Active (₹49 Pro)' : 'Activate ₹49 Pro Plan';
+          btn.onclick = e => { e.preventDefault(); activatePlan('pro49', 'CALTHI Pro ₹49 (Models 1–15)'); };
+        } else if (id.includes('super') || txt.includes('99')) {
+          btn.textContent = current === 'super99' ? '✓ Active (₹99 Super)' : 'Activate ₹99 AI Super Plan';
+          btn.onclick = e => { e.preventDefault(); activatePlan('super99', 'CALTHI AI Super ₹99 (All 25 AIs)'); };
+        }
+      });
+    }
+
+    updatePlanButtons();
+  </script>
 
 </body>
 </html>

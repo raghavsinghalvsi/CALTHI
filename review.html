@@ -1,0 +1,216 @@
+<!-- ========================================================================
+     PART 1 OF 2: HTML STRUCTURE, REVIEW/BUG FORM & COMMUNITY LIST CONTAINER
+     ======================================================================== -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reviews &amp; Bug Reports — CALTHI</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+    <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
+    <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
+    <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
+  </div>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
+    </div>
+
+    <a href="index.html" class="ext-link" style="margin-bottom: 14px; display: inline-block;">← Back to Home</a>
+
+    <h2 style="color: #5d540e; font-size: 1.2rem; margin: 0 0 6px;">⭐ User Reviews &amp; Bug Reports</h2>
+    <p class="slide-text" style="margin-bottom: 14px;">
+      One verified review per device (you can edit and update your review anytime) or send a bug report with automatic device info.
+    </p>
+
+    <div class="guide-card" style="margin-bottom: 18px;">
+      <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+        <button type="button" id="modeReviewBtn" class="t-btn" style="flex: 1;">⭐ Review</button>
+        <button type="button" id="modeBugBtn" class="t-btn t-reset" style="flex: 1;">🐞 Report Bug</button>
+      </div>
+
+      <input id="fbNameInput" type="text" maxlength="24" placeholder="Your Name or Nickname" style="margin-bottom: 8px;">
+
+      <div id="ratingRow" style="margin-bottom: 8px;">
+        <select id="fbRatingSelect">
+          <option value="5">★★★★★ (5/5 — Amazing)</option>
+          <option value="4">★★★★☆ (4/5 — Great)</option>
+          <option value="3">★★★☆☆ (3/5 — Good)</option>
+          <option value="2">★★☆☆☆ (2/5 — Needs Work)</option>
+          <option value="1">★☆☆☆☆ (1/5 — Poor)</option>
+        </select>
+      </div>
+
+      <textarea id="fbMsgInput" class="task-notes-box" rows="3" placeholder="Write your honest review of CALTHI™..."></textarea>
+
+      <button type="button" id="fbSubmitBtn" style="margin-top: 10px;">Submit Review</button>
+      <p id="fbStatus" class="slide-hint" style="margin-top: 8px;"></p>
+    </div>
+
+    <h3 style="color: #706615; font-size: 1.05rem; margin: 0 0 10px;">Community Reviews</h3>
+    <div id="reviewsList" class="guide-list">
+      <div class="empty">Loading reviews...</div>
+    </div>
+  </div>
+  <!-- ======================================================================
+       PART 2 OF 2: THEME SYNC & DEVICE-DEDUPLICATED REVIEW/BUG SCRIPT
+       ====================================================================== -->
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module">
+    const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
+    const ALIAS_KEY = 'calthi_alias';
+    const MY_REV_KEY = 'calthi_my_review_cache';
+
+    // Hardware + Screen + Browser model fingerprint (locks 1 review per device even if name changes)
+    function getDeviceModelKey() {
+      return [
+        navigator.platform || '',
+        navigator.userAgent || '',
+        `${screen.width}x${screen.height}`,
+        String(navigator.hardwareConcurrency || '')
+      ].join('|');
+    }
+
+    let currentKind = 'review';
+    const modeReviewBtn = document.getElementById('modeReviewBtn');
+    const modeBugBtn = document.getElementById('modeBugBtn');
+    const ratingRow = document.getElementById('ratingRow');
+    const fbNameInput = document.getElementById('fbNameInput');
+    const fbRatingSelect = document.getElementById('fbRatingSelect');
+    const fbMsgInput = document.getElementById('fbMsgInput');
+    const fbSubmitBtn = document.getElementById('fbSubmitBtn');
+    const fbStatus = document.getElementById('fbStatus');
+    const reviewsList = document.getElementById('reviewsList');
+
+    const cachedMine = (() => {
+      try {
+        return JSON.parse(localStorage.getItem(MY_REV_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    })();
+
+    fbNameInput.value = localStorage.getItem(ALIAS_KEY) || cachedMine?.name || '';
+    if (cachedMine) {
+      fbRatingSelect.value = String(cachedMine.rating || 5);
+      fbMsgInput.value = cachedMine.message || '';
+      fbSubmitBtn.textContent = 'Update My Review';
+      fbStatus.style.color = '#ffe20b';
+      fbStatus.textContent = 'Existing review found for this device — editing will update your review.';
+    }
+
+    modeReviewBtn.onclick = () => {
+      currentKind = 'review';
+      ratingRow.style.display = 'block';
+      fbMsgInput.placeholder = 'Write your honest review of CALTHI™...';
+      fbSubmitBtn.textContent = localStorage.getItem(MY_REV_KEY) ? 'Update My Review' : 'Submit Review';
+      modeReviewBtn.classList.remove('t-reset');
+      modeBugBtn.classList.add('t-reset');
+    };
+
+    modeBugBtn.onclick = () => {
+      currentKind = 'bug';
+      ratingRow.style.display = 'none';
+      fbMsgInput.placeholder = 'Describe the bug & which page/device you used...';
+      fbSubmitBtn.textContent = 'Send / Update Bug Report';
+      modeBugBtn.classList.remove('t-reset');
+      modeReviewBtn.classList.add('t-reset');
+    };
+
+    async function loadReviews() {
+      try {
+        const res = await fetch(WORKER_BASE + '/feedback');
+        const data = await res.json();
+        const items = data.reviews || [];
+        const avg = Number(data.avgRating) || 0;
+
+        if (items.length === 0) {
+          reviewsList.innerHTML = '<div class="empty">No reviews yet — be the first to rate CALTHI™ above!</div>';
+          return;
+        }
+
+        const highlight = avg > 3.9 ? '#ffe20b' : '#cccccc';
+        const summaryBar = `<div style="margin-bottom:10px; font-weight:800; color:${highlight};">
+          Average Rating: ${avg.toFixed(1)} / 5 (${items.length} verified device${items.length === 1 ? '' : 's'})
+        </div>`;
+
+        reviewsList.innerHTML =
+          summaryBar +
+          items
+            .map(r => {
+              const stars = '★'.repeat(r.rating || 5) + '☆'.repeat(5 - (r.rating || 5));
+              const editedTag = r.edited ? ' <small style="opacity:0.65;">(edited)</small>' : '';
+              return `<div class="guide-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <strong style="color:#5d540e;">${r.name}${editedTag}</strong>
+                  <span style="color:#5d540e; font-size:0.85rem;">${stars}</span>
+                </div>
+                <p style="margin:0 0 4px;">${r.message}</p>
+                <small style="opacity:0.6; font-size:0.72rem;">${r.updatedAt || ''}</small>
+              </div>`;
+            })
+            .join('');
+      } catch {
+        reviewsList.innerHTML = '<div class="empty">Could not load reviews right now.</div>';
+      }
+    }
+
+    fbSubmitBtn.onclick = async () => {
+      const name = fbNameInput.value.trim() || 'CALTHI User';
+      const message = fbMsgInput.value.trim();
+      const rating = Number(fbRatingSelect.value) || 5;
+      const deviceKey = getDeviceModelKey();
+      const device = `${screen.width}x${screen.height} | ${navigator.userAgent.slice(0, 75)}`;
+
+      if (message.length < 4) {
+        fbStatus.style.color = '#ff580b';
+        fbStatus.textContent = 'Please write at least 4 characters.';
+        return;
+      }
+
+      fbSubmitBtn.disabled = true;
+      fbSubmitBtn.textContent = 'Saving...';
+
+      try {
+        const res = await fetch(WORKER_BASE + '/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: currentKind, name, rating, message, device, deviceKey })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || 'Failed');
+
+        if (currentKind === 'review') {
+          localStorage.setItem(MY_REV_KEY, JSON.stringify({ name, rating, message }));
+          fbStatus.style.color = '#86efac';
+          fbStatus.textContent = 'Saved! Your device review has been updated.';
+          loadReviews();
+        } else {
+          fbStatus.style.color = '#86efac';
+          fbStatus.textContent = 'Bug report sent! Thank you for helping improve CALTHI™.';
+        }
+      } catch (err) {
+        fbStatus.style.color = '#ff580b';
+        fbStatus.textContent = err.message || 'Could not submit right now.';
+      } finally {
+        fbSubmitBtn.disabled = false;
+        fbSubmitBtn.textContent =
+          currentKind === 'bug'
+            ? 'Send / Update Bug Report'
+            : localStorage.getItem(MY_REV_KEY)
+              ? 'Update My Review'
+              : 'Submit Review';
+      }
+    };
+
+    loadReviews();
+  </script>
+</body>
+</html>

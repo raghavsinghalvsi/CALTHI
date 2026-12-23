@@ -30,6 +30,20 @@ const STORAGE_KEY = 'calthi_v2';
 const ALIAS_KEY = 'calthi_alias';
 const PASS_KEY = 'calthi_alias_pass';
 const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
+const DEL_HISTORY_KEY = 'calthi_deleted_history';
+
+function recordDeletedTask(task: TaskItem, originalDate: string) {
+  try {
+    const list = JSON.parse(localStorage.getItem(DEL_HISTORY_KEY) || '[]');
+    list.unshift({
+      deletedAt: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+      originalDate,
+      task
+    });
+    localStorage.setItem(DEL_HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+  } catch {}
+}
+
 const PLAN_KEY = 'calthi_user_plan';
 const AD_UNLOCK_KEY = 'calthi_ad_unlocked_models';
 const DB_NAME = 'calthi_docs_db';
@@ -151,24 +165,49 @@ async function deleteDocFile(id: string) {
   });
 }
 
-async function getFirstAttachedImage(docs: DocMeta[]): Promise<{ mimeType: string; base64: string } | null> {
+async function getFirstAttachedFileContent(
+  docs: DocMeta[]
+): Promise<{ fileName: string; text: string; error?: string } | null> {
   for (const d of docs) {
-    if (/\.(png|jpe?g|webp|gif)$/i.test(d.name)) {
+    // 1. Plain text files (.txt, .md) -> read instantly offline
+    if (/\.(txt|md)$/i.test(d.name)) {
       const rec = await getDocFile(d.id).catch(() => null);
       if (rec && rec.blob) {
-        const buf = await rec.blob.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        let bin = '';
-        for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
-        return {
-          mimeType: rec.type || 'image/png',
-          base64: btoa(bin)
-        };
+        const txt = (await rec.blob.text()).slice(0, 12000);
+        return txt ? { fileName: rec.name, text: txt } : null;
+      }
+    }
+
+    // 2. Photos AND PDFs -> read natively in 2 seconds via Gemini 3.5 Flash!
+    if (/\.(png|jpe?g|webp|gif|pdf)$/i.test(d.name)) {
+      const rec = await getDocFile(d.id).catch(() => null);
+      if (rec && rec.blob) {
+        try {
+          const buf = await rec.blob.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let bin = '';
+          for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+
+          const isPdf = /\.pdf$/i.test(d.name);
+          const mimeType = isPdf ? 'application/pdf' : rec.type || 'image/png';
+
+          const visionRes = await querySingleModel(
+            { id: 'gemini-3.5-flash', label: 'Gemini Reader', provider: 'gemini' },
+            isPdf
+              ? 'Extract all key text, headings, formulas, and questions from this PDF document clearly in plain text.'
+              : 'Read and transcribe all text, numbers, equations, labels, and visual details shown in this image accurately in plain text.',
+            { mimeType, base64: btoa(bin) }
+          );
+          return { fileName: rec.name, text: visionRes.text };
+        } catch (err: any) {
+          return { fileName: rec.name, text: '', error: err?.message || 'File reading failed' };
+        }
       }
     }
   }
   return null;
 }
+
 // ============================================================================
 // PART 3 OF 10: 25-AI REGISTRY (FREE 1-5, ₹49 PRO 6-15, ₹99 SUPER 16-25)
 // ============================================================================
@@ -177,7 +216,7 @@ const AI_MODELS = [
   { id: 'sarvam-105b', label: '1. Sarvam 105B 🇮🇳', provider: 'sarvam' },
   { id: 'gemini-3.5-flash', label: '2. Gemini 3.5 Flash', provider: 'gemini' },
   { id: 'gemini-3.5-flash-lite', label: '3. Gemini 3.5 Flash-Lite', provider: 'gemini' },
-  { id: 'gemma-3-27b-it', label: '4. Google Gemma 3 27B', provider: 'gemini' },
+  { id: 'google‑vertex‑ai', label: '4. Google Cloud AI  ', provider: 'Google Cloud' },
   { id: 'openai/gpt-oss-120b', label: '5. OpenAI GPT-OSS 120B', provider: 'groq' },
 
   // --- 6 to 15: ₹49 PRO TIER (Or Watch Ad Free) ---
@@ -205,47 +244,88 @@ const AI_MODELS = [
   { id: '@cf/qwen/qwen2.5-coder-32b-instruct', label: '25. Qwen 2.5 Coder 32B (CF)', provider: 'cf-ai' }
 ];
 
+const PLAN_EXPIRY_KEY = 'calthi_plan_expires_at';
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
 type PlanType = 'free' | 'pro49' | 'super99';
 
 function getUserPlan(): PlanType {
   const p = localStorage.getItem(PLAN_KEY);
-  if (p === 'pro49' || p === 'super99') return p;
-  return 'free';
+  if (p !== 'pro49' && p !== 'super99') return 'free';
+
+  const expiresAt = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
+  if (expiresAt > 0 && Date.now() > expiresAt) {
+    // 30-day monthly cycle completed -> reset to free so user can renew
+    localStorage.setItem(PLAN_KEY, 'free');
+    localStorage.removeItem(PLAN_EXPIRY_KEY);
+    return 'free';
+  }
+  return p;
 }
 
 function setUserPlan(plan: PlanType) {
   localStorage.setItem(PLAN_KEY, plan);
+  if (plan === 'pro49' || plan === 'super99') {
+    localStorage.setItem(PLAN_EXPIRY_KEY, String(Date.now() + THIRTY_DAYS_MS));
+  } else {
+    localStorage.removeItem(PLAN_EXPIRY_KEY);
+  }
 }
 
-function getAdUnlockedSet(): Set<string> {
+function getPlanDaysLeft(): number {
+  const expiresAt = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
+  if (!expiresAt || Date.now() > expiresAt) return 0;
+  return Math.max(1, Math.ceil((expiresAt - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+// One-time ad credits per model (1 credit = 1 answer view; resets when Compare is clicked again)
+function getOneTimeAdCredits(): Record<string, number> {
   try {
-    return new Set(JSON.parse(localStorage.getItem(AD_UNLOCK_KEY) || '[]'));
+    return JSON.parse(localStorage.getItem(AD_UNLOCK_KEY) || '{}');
   } catch {
-    return new Set();
+    return {};
   }
 }
 
 function unlockModelViaAd(modelId: string) {
-  const set = getAdUnlockedSet();
-  set.add(modelId);
-  localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(Array.from(set)));
+  const credits = getOneTimeAdCredits();
+  credits[modelId] = 1; // Grants 1 single answer view
+  localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(credits));
 }
 
-function getModelAccess(indexZeroBased: number, modelId: string): { unlocked: boolean; tierLabel: string; requiredPlan: PlanType } {
+function consumeOneTimeAdCredit(modelId: string): boolean {
+  const credits = getOneTimeAdCredits();
+  if ((credits[modelId] || 0) > 0) {
+    delete credits[modelId]; // Consumed immediately after viewing this 1 answer!
+    localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(credits));
+    return true;
+  }
+  return false;
+}
+
+function getModelAccess(
+  indexZeroBased: number,
+  modelId: string
+): { unlocked: boolean; viaOneTimeAd: boolean; tierLabel: string; requiredPlan: PlanType } {
   const rank = indexZeroBased + 1;
   const plan = getUserPlan();
-  const adUnlocked = getAdUnlockedSet().has(modelId);
+  const hasOneTimeAd = (getOneTimeAdCredits()[modelId] || 0) > 0;
 
   if (rank <= 5) {
-    return { unlocked: true, tierLabel: 'FREE', requiredPlan: 'free' };
+    return { unlocked: true, viaOneTimeAd: false, tierLabel: 'FREE', requiredPlan: 'free' };
   }
   if (rank <= 15) {
-    const ok = plan === 'pro49' || plan === 'super99' || adUnlocked;
-    return { unlocked: ok, tierLabel: '₹49 Pro', requiredPlan: 'pro49' };
+    if (plan === 'pro49' || plan === 'super99') {
+      return { unlocked: true, viaOneTimeAd: false, tierLabel: '₹49 Pro', requiredPlan: 'pro49' };
+    }
+    return { unlocked: hasOneTimeAd, viaOneTimeAd: hasOneTimeAd, tierLabel: '₹49 Pro', requiredPlan: 'pro49' };
   }
-  const ok = plan === 'super99' || adUnlocked;
-  return { unlocked: ok, tierLabel: '₹99 Super', requiredPlan: 'super99' };
+  if (plan === 'super99') {
+    return { unlocked: true, viaOneTimeAd: false, tierLabel: '₹99 Super', requiredPlan: 'super99' };
+  }
+  return { unlocked: hasOneTimeAd, viaOneTimeAd: hasOneTimeAd, tierLabel: '₹99 Super', requiredPlan: 'super99' };
 }
+
 
 async function querySingleModel(
   model: { id: string; label: string; provider: string },
@@ -450,7 +530,7 @@ function ensureMonetizationModals() {
             <button type="button" id="buyPro49Btn" class="t-btn" style="width:100%;">Activate ₹49 Pro Plan</button>
           </div>
 
-          <div style="border:1px solid #ffe20b; border-radius:8px; padding:10px; background:rgba(255,226,11,0.12);">
+          <div style="border:1px solid #5e550e; border-radius:8px; padding:10px; background:rgba(255,226,11,0.12);">
             <div style="display:flex; justify-content:space-between; font-weight:800; color:#ffe20b;">
               <span>CALTHI AI Super (All 25 AIs)</span>
               <span>₹99 / mo</span>
@@ -836,15 +916,17 @@ function render() {
     del.type = 'button';
     del.className = 'del-btn';
     del.textContent = '✕';
-    del.onclick = async () => {
+        del.onclick = async () => {
       const ok = await confirmTaskDelete(item.name);
       if (!ok) return;
       if (isRunning) stopActiveTimer(false);
-      for (const d of item.docs) await deleteDocFile(d.id).catch(() => {});
+      recordDeletedTask({ ...item }, date);
       items.splice(idx, 1);
       save();
       render();
+      showWarning('Moved "' + item.name + '" to Deleted History (Menu → Account).');
     };
+
 // ============================================================================
 // PART 7 OF 10: NOTES EDITOR, ASK AI BAR, PLAN PILL & CREATE PHOTO GENERATOR
 // ============================================================================
@@ -896,14 +978,16 @@ function render() {
     const planBadgeBtn = document.createElement('button');
     planBadgeBtn.type = 'button';
     planBadgeBtn.className = 't-btn t-reset';
-    const refreshPlanBadge = () => {
+   
+      const refreshPlanBadge = () => {
       const p = getUserPlan();
-      planBadgeBtn.textContent = p === 'super99' ? '★ ₹99 Super' : p === 'pro49' ? '★ ₹49 Pro' : '⚡ Upgrade AI';
-    };
-    refreshPlanBadge();
-    planBadgeBtn.onclick = async () => {
-      const choice = await openSubscriptionPopup('All 25 AI Models', 'all');
-      if (choice === 'upgraded') refreshPlanBadge();
+      const daysLeft = getPlanDaysLeft();
+      planBadgeBtn.textContent =
+        p === 'super99'
+          ? `★ ₹99 Super (${daysLeft}d)`
+          : p === 'pro49'
+            ? `★ ₹49 Pro (${daysLeft}d)`
+            : '⚡ Upgrade AI';
     };
 
     const makeImgBtn = document.createElement('button');
@@ -912,6 +996,18 @@ function render() {
     makeImgBtn.textContent = '🎨 Create Photo';
 
     promptRow.append(promptInput, runAiBtn, planBadgeBtn, makeImgBtn);
+
+    const aiParsedBox = document.createElement('div');
+    aiParsedBox.style.display = 'none';
+    aiParsedBox.style.marginBottom = '10px';
+    aiParsedBox.style.padding = '8px 10px';
+    aiParsedBox.style.borderRadius = '8px';
+    aiParsedBox.style.border = '1px solid rgba(255, 226, 11, 0.35)';
+    aiParsedBox.style.background = 'rgba(255, 226, 11, 0.06)';
+    aiParsedBox.style.fontSize = '0.78rem';
+    aiParsedBox.style.maxHeight = '120px';
+    aiParsedBox.style.overflowY = 'auto';
+    aiParsedBox.style.whiteSpace = 'pre-wrap';
 
     const aiImgBox = document.createElement('div');
     aiImgBox.style.marginBottom = '10px';
@@ -985,39 +1081,41 @@ function render() {
 // ============================================================================
 // PART 8 OF 10: CONDITIONAL PHOTO ANALYSIS, 25-AI TIERS & AD UNLOCK EXECUTION
 // ============================================================================
-    runAiBtn.onclick = async () => {
+        runAiBtn.onclick = async () => {
       const userQuestion = promptInput.value.trim() || ('Explain clearly for: ' + item.name);
       const savedNotes = notesBox.value.trim();
-      const attachedImg = await getFirstAttachedImage(item.docs);
 
-      runAiBtn.disabled = true;
-      runAiBtn.textContent = attachedImg ? 'Reading Photo...' : 'Comparing...';
+          runAiBtn.disabled = true;
+      runAiBtn.textContent = item.docs.length ? 'Reading File...' : 'Comparing...';
       aiGrid.innerHTML = '';
 
-      let imageContext = '';
-      if (attachedImg) {
-        try {
-          const visionRes = await querySingleModel(
-            { id: 'gemini-3.5-flash', label: 'Gemini Vision', provider: 'gemini' },
-            'Describe everything visible in this image clearly—including all text, formulas, diagrams, and objects—in plain text.',
-            attachedImg
-          );
-          imageContext = visionRes.text;
-        } catch {
-          imageContext = '';
-        }
+      const parsedFile = await getFirstAttachedFileContent(item.docs);
+
+      if (parsedFile && parsedFile.text) {
+        aiParsedBox.style.display = 'block';
+        aiParsedBox.style.color = '';
+        aiParsedBox.textContent = `📄 File Content Read (${parsedFile.fileName}):\n${parsedFile.text}`;
+      } else if (parsedFile && parsedFile.error) {
+        aiParsedBox.style.display = 'block';
+        aiParsedBox.style.color = '#ff580b';
+        aiParsedBox.textContent = `⚠ Could not read (${parsedFile.fileName}): ${parsedFile.error}`;
+      } else {
+        aiParsedBox.style.display = 'none';
+        aiParsedBox.textContent = '';
       }
+
 
       let q = '';
-      if (imageContext) {
-        q = `Topic: ${item.name}${savedNotes ? `\nNotes:\n${savedNotes}` : ''}\nAttached Image Details:\n${imageContext}\n\nRequest: ${userQuestion}\n\nAnswer the request directly and thoroughly using the image details and notes above. Do not repeat the question.`;
+      if (parsedFile?.text) {
+        q = `Topic: ${item.name}${savedNotes ? `\nNotes:\n${savedNotes}` : ''}\nExtracted Content from Attached File (${parsedFile.fileName}):\n${parsedFile.text}\n\nRequest: ${userQuestion}\n\nAnswer the request directly and thoroughly using the attached file content and notes above. Do not repeat the question.`;
       } else if (savedNotes) {
-        q = `Topic: ${item.name}\nNotes:\n${savedNotes}\n\nRequest: ${userQuestion}\n\nAnswer directly and thoroughly in clear, plain-text points. Do not repeat the question and do not mention any image.`;
+        q = `Topic: ${item.name}\nNotes:\n${savedNotes}\n\nRequest: ${userQuestion}\n\nAnswer directly and thoroughly in clear, plain-text points. Do not repeat the question and do not mention any file or image.`;
       } else {
-        q = `${userQuestion} (Topic: ${item.name})\n\nGive a direct, thorough, well-structured plain-text answer. Do not repeat the question and do not mention any image.`;
+        q = `${userQuestion} (Topic: ${item.name})\n\nGive a direct, thorough, well-structured plain-text answer. Do not repeat the question and do not mention any file or image.`;
       }
 
-      const cards = AI_MODELS.slice(0, 25).map((m, idx) => {
+
+            const cards = AI_MODELS.slice(0, 25).map((m, idx) => {
         const access = getModelAccess(idx, m.id);
         const col = document.createElement('div');
         col.className = 'ai-col';
@@ -1048,7 +1146,10 @@ function render() {
           body.textContent = 'Thinking...';
           foot.innerHTML = '';
           try {
-            const res = await querySingleModel(m, q, attachedImg);
+            const res = await querySingleModel(m, q, null,);
+            // Consume 1-time ad credit after generating this single answer
+            consumeOneTimeAdCredit(m.id);
+
             cardObj.ok = true;
             cardObj.text = res.text;
             cardObj.ms = res.ms;
@@ -1073,16 +1174,16 @@ function render() {
         };
 
         if (!access.unlocked) {
-          body.textContent = `Locked (${access.tierLabel}). Watch a 5-second ad to view this AI free, or upgrade your plan.`;
+          body.textContent = `Locked (${access.tierLabel}). Watch a 5s ad for 1 free answer view, or get the 30-day plan.`;
 
           const adBtn = document.createElement('button');
           adBtn.type = 'button';
           adBtn.className = 'write-note-btn';
-          adBtn.textContent = '🎬 Watch Ad (Free)';
+          adBtn.textContent = '🎬 Watch Ad (1 View)';
           adBtn.onclick = async () => {
             const rewarded = await watchAdToUnlock(m.label, m.id);
             if (rewarded) {
-              head.innerHTML = `<span>${m.label}</span><small style="color:#86efac;">Ad Unlocked</small>`;
+              head.innerHTML = `<span>${m.label}</span><small style="color:#86efac;">1-Time Ad View</small>`;
               await cardObj.runSingleCard();
             }
           };
@@ -1100,7 +1201,7 @@ function render() {
             } else if (res === 'ad') {
               const rewarded = await watchAdToUnlock(m.label, m.id);
               if (rewarded) {
-                head.innerHTML = `<span>${m.label}</span><small style="color:#86efac;">Ad Unlocked</small>`;
+                head.innerHTML = `<span>${m.label}</span><small style="color:#86efac;">1-Time Ad View</small>`;
                 await cardObj.runSingleCard();
               }
             }
@@ -1255,6 +1356,46 @@ function addTask() {
 // ============================================================================
 // PART 10 OF 10: EVENT LISTENERS, ROLLOVER, SIDE MENU & INITIAL RENDER
 // ============================================================================
+async function updateMenuReviewBar() {
+  const scoreEl = el('navReviewScore');
+  const barEl = el('navReviewBar');
+  if (!scoreEl || !barEl) return;
+
+  const applyRating = (avg: number, count: number) => {
+    const clamped = Math.max(0, Math.min(5, avg));
+    const pct = Math.round((clamped / 5) * 100);
+    scoreEl.textContent = count > 0 ? `${clamped.toFixed(1)} / 5` : '0.0 / 5';
+    barEl.style.width = `${pct}%`;
+
+    if (count > 0 && clamped > 3.9) {
+      scoreEl.style.color = '#554e17';
+      scoreEl.style.background = 'rgba(255, 226, 11, 0.16)';
+      scoreEl.style.padding = '2px 7px';
+      scoreEl.style.borderRadius = '6px';
+      scoreEl.style.border = '1px solid rgba(255, 226, 11, 0.45)';
+      barEl.style.background = '#534b0d';
+    } else {
+      scoreEl.style.color = '#cccccc';
+      scoreEl.style.background = 'transparent';
+      scoreEl.style.padding = '0';
+      scoreEl.style.border = 'none';
+      barEl.style.background = '#888888';
+    }
+  };
+
+  applyRating(0, 0);
+
+  try {
+    const res = await fetch(AI_WORKER_URL + '/feedback');
+    const data = await res.json();
+    const avg = Number(data.avgRating) || 0;
+    const count = Number(data.totalReviews) || 0;
+    applyRating(avg, count);
+  } catch {}
+}
+
+updateMenuReviewBar();
+
 const shareProgressBtn = el('shareProgressBtn');
 
 async function generateAndShareUniqueProgressCard() {
@@ -1565,4 +1706,10 @@ if (headerUser) {
 
 ensureMonetizationModals();
 syncLeaderboardLive();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
 render();

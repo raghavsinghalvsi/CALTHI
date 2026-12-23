@@ -7,6 +7,13 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111'/><path d='M9 16h14M18 11l5 5-5 5' stroke='%23ffe20b' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <link rel="stylesheet" href="/src/style.css">
   <script src="https://puter.com"></script>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CALTHI™">
+  <link rel="apple-touch-icon" href="./icon-192.png">
 
 </head>
 <body>
@@ -34,6 +41,15 @@
       <a href="user.html">User</a>
       <a href="aboutus.html">About Us</a>
       <a href="downloadapp.html">Download App <span class="badge">Coming Soon</span></a>
+       <a href="review.html" id="navReviewLink" style="display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+          <span>⭐ Review</span>
+          <span id="navReviewScore" style="font-size:0.78rem; font-weight:800;">4.8 / 5</span>
+        </div>
+        <div style="width:100%; height:6px; background:rgba(255,255,255,0.14); border-radius:999px; overflow:hidden;">
+          <div id="navReviewBar" style="width:96%; height:100%; background:#5c520b; border-radius:999px; transition:width 0.35s ease;"></div>
+        </div>
+      </a>
     </nav>
 
   </aside>
@@ -258,7 +274,7 @@
   <!-- Rewarded Ad Unlock Modal -->
   <div id="adModalOverlay" class="del-modal-overlay" aria-hidden="true">
     <div class="del-modal-box" style="text-align: center;">
-      <div style="font-size: 0.72rem; letter-spacing: 0.14em; color: #ffe20b; font-weight: 800; margin-bottom: 6px;">
+      <div style="font-size: 0.72rem; letter-spacing: 0.14em; color: #706720; font-weight: 800; margin-bottom: 6px;">
         SPONSORED • CALTHI REWARDED AD
       </div>
       <h3 id="adModalTitle" class="del-modal-title">Unlocking AI Model...</h3>
@@ -266,7 +282,7 @@
         Watch this 5-second sponsor message to unlock this AI model for free!
       </p>
       <div style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 14px; margin-bottom: 14px;">
-        <div style="font-weight: 800; color: #ffe20b; margin-bottom: 4px;">CALTHI™ Focus Challenge</div>
+        <div style="font-weight: 800; color: #605710; margin-bottom: 4px;">CALTHI™ Focus Challenge</div>
         <div style="font-size: 0.78rem; color: #ccc;">Complete 25 mins today &amp; climb the Live Leaderboard!</div>
       </div>
       <div id="adCountdownText" style="font-weight: 800; color: #86efac; margin-bottom: 12px;">
@@ -278,6 +294,90 @@
       </div>
     </div>
   </div>
+    <!-- Top 15 Unique & Most-Asked FAQs -->
+    <section class="faq-section" style="margin-top: 28px;">
+      <h2 class="diff-heading" style="margin-bottom: 6px;">Real Questions, Straight Answers</h2>
+      <p class="diff-sub" style="margin-bottom: 14px;">
+        Honest answers to the 15 things people ask first before switching to CALTHI™.
+      </p>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>1. Why should I use CALTHI™ when I already have ChatGPT and Notion?</summary>
+          <p>ChatGPT gives you endless chat logs with zero task timers, and Notion takes 30 minutes just to set up. CALTHI™ opens in <strong>0 seconds with no login</strong> and puts your timer, notes, files, and <strong>25 AI models</strong> inside the exact task you are trying to finish right now.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>2. How can you offer 25 AI models (including 10 Indian AIs) without charging ₹1,500/month?</summary>
+          <p>Because your tasks, notes, timers, and files run locally on your own device instead of expensive cloud servers—keeping our infrastructure cost near <strong>₹0</strong>. That lets us keep Models 1–5 free forever (including <strong>Sarvam 105B 🇮🇳</strong> and <strong>Gemini Flash</strong>), offer rewarded ad unlocks, and cap full Pro/Super plans at <strong>₹49 and ₹99</strong>.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>3. If there is no email login, how do I make sure I don't lose my tasks?</summary>
+          <p>Your tasks, notes, and files are stored safely inside your browser's local database (<code>localStorage</code> + <code>IndexedDB</code>), so they stay there even if you close the tab or turn off Wi-Fi. Use <strong>Copy Day Plan</strong> anytime to save a text backup on WhatsApp or Notes.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>4. Can the founder or anyone else read my personal notes or uploaded photos?</summary>
+          <p><strong>No.</strong> Your tasks, notes, custom wallpapers, and attached files never touch a central database—they stay 100% on your own phone or laptop. Only the prompt you actively send when clicking <strong>Ask AI</strong> is processed to generate your answer.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>5. Why does the Full-Screen CALTHI Timer block me from resetting mid-session?</summary>
+          <p>Because normal timers make it too easy to hit "Reset" or switch apps the moment work gets hard. CALTHI Timer locks into full screen with only a <strong>Stop</strong> button, your task notes, and live encouragement so you actually finish what you started.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>6. What happens when I miss a day—do my notes and attached PDFs get lost?</summary>
+          <p>Never. One tap on <strong>Missed Today → Shift to Next Day</strong> moves every unfinished task—along with its exact timer, written notes, saved AI replies, and attached files—to tomorrow without losing a single byte.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>7. Can I type questions or notes in Hinglish or Hindi?</summary>
+          <p>Yes! Because CALTHI™ includes <strong>10 Made-in-India AI models</strong>—led by <strong>Sarvam 105B</strong>, <strong>Sarvam 30B</strong>, <strong>Ola Krutrim</strong>, and <strong>AI4Bharat Airavata</strong>—it understands English, Hindi, and Hinglish naturally.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>8. Can I upload a photo of a handwritten problem or textbook page and ask the AI?</summary>
+          <p>Yes. Attach any image inside a task's <strong>Notes</strong>, open <strong>✨ Ask AI</strong>, and click <strong>Compare 25 AIs</strong>—CALTHI™ reads the photo and gives clean, plain-text answers you can insert into your notes in one click.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>9. Do I have to pay to try the locked ₹49 or ₹99 AI models?</summary>
+          <p>No! Every locked AI card has a <strong>🎬 Watch Ad (Free)</strong> button—watch a 5-second sponsor card to unlock that specific AI model immediately without paying a rupee.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>10. How do you stop fake users or other people from hijacking my Leaderboard rank?</summary>
+          <p>When you claim your nickname in <strong>Menu → Account</strong>, it is locked with your personal password (encrypted with <strong>SHA-256</strong> on Cloudflare). Nobody else can edit your score or impersonate your nickname.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>11. Can I log into my Leaderboard rank from both my phone and laptop?</summary>
+          <p>Yes. Just open <strong>Menu → Account</strong> on your second device and enter your exact <strong>Nickname + Password</strong>—your rank and higher focus score stay synced across both devices.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>12. Will my 🔥 X-Day Streak break if I open the app in the morning before finishing a task?</summary>
+          <p>No. Your streak stays alive all day based on yesterday's completed work, and increments as soon as you complete at least <strong>1 task</strong> or log <strong>1 minute of focus time</strong> today.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>13. Is CALTHI™ only for students preparing for exams?</summary>
+          <p>Not at all. While students love it for JEE, NEET, and board prep, solo founders, coders, writers, and creators use CALTHI™ daily to time-block sprints, compare AI outputs, and share progress cards.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>14. How do the "Share Progress" and "Share My Rank" cards work?</summary>
+          <p>Tapping <strong>📸 Share Progress</strong> or <strong>🏆 Share My Rank</strong> generates a unique, high-resolution black-and-gold image card seeded with your live stats and streak—ready to post straight to WhatsApp Status, Instagram Stories, or X.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>15. Is CALTHI™ really built by a 14-year-old?</summary>
+          <p>Yes—CALTHI™ was conceptualized, coded, and deployed from scratch by <strong>Raghav Singhal (Age 14)</strong> from India as an independent young founder project.</p>
+        </details>
+      </div>
+    </section>
 
   <script type="module" src="/src/main.ts"></script>
 </body>
