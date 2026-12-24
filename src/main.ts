@@ -4,6 +4,22 @@
 import './Theme';
 import { getCurrentStreak } from './streak';
 const AI_WORKER_URL = 'https://' + 'calthi.raghavsinghalff1214.workers.dev/';
+interface TaskLink {
+  id: string;
+  title: string;
+  url: string;
+}
+
+interface TaskItem {
+  id: string;
+  name: string;
+  done: boolean;
+  totalSec: number;
+  remSec: number;
+  notes: string;
+  docs: DocMeta[];
+  links?: TaskLink[];
+}
 
 interface DocMeta {
   id: string;
@@ -53,12 +69,10 @@ const el = (id: string) => document.getElementById(id) as any;
 
 const datePicker = el('datePicker');
 const deadlinePicker = el('deadlinePicker');
-const openCalBtn = el('openCalBtn');
-const calPanel = el('calPanel');
-const prevMonthBtn = el('prevMonthBtn');
-const nextMonthBtn = el('nextMonthBtn');
-const calMonthTitle = el('calMonthTitle');
-const calDays = el('calDays');
+const pastTasksBtn = el('pastTasksBtn');
+const pastTasksPanel = el('pastTasksPanel');
+const pastTasksList = el('pastTasksList');
+const moveAllPastBtn = el('moveAllPastBtn');
 const taskInput = el('taskInput');
 const hrsInput = el('hrsInput');
 const minsInput = el('minsInput');
@@ -501,6 +515,49 @@ function confirmTaskDelete(taskName: string): Promise<boolean> {
   });
 }
 
+function confirmTaskComplete(taskName: string): Promise<boolean> {
+  let overlay = document.getElementById('calthiCompleteModal');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'calthiCompleteModal';
+    overlay.className = 'del-modal-overlay';
+    overlay.innerHTML = `
+      <div class="del-modal-box" style="max-width:360px; text-align:center;">
+        <div style="font-size:1.6rem; margin-bottom:6px;">✅</div>
+        <h3 class="del-modal-title" style="margin-bottom:6px;">Check Your Work</h3>
+        <p id="calthiCompleteMsg" class="del-modal-msg" style="margin-bottom:16px;">
+          Did you complete it properly?
+        </p>
+        <div class="del-modal-actions" style="justify-content:center; gap:10px;">
+          <button type="button" id="calthiCompNoBtn" class="t-btn t-reset" style="width:auto; padding:8px 16px;">Not Yet</button>
+          <button type="button" id="calthiCompYesBtn" class="t-btn" style="width:auto; padding:8px 16px; background:#ffe20b; color:#000; font-weight:800;">Yes, Properly!</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  }
+
+  const msgEl = document.getElementById('calthiCompleteMsg');
+  const noBtn = document.getElementById('calthiCompNoBtn');
+  const yesBtn = document.getElementById('calthiCompYesBtn');
+
+  return new Promise(resolve => {
+    if (msgEl) msgEl.textContent = `Did you complete "${taskName}" properly?`;
+    overlay!.classList.add('open');
+
+    const cleanup = (confirmed: boolean) => {
+      overlay!.classList.remove('open');
+      resolve(confirmed);
+    };
+
+    if (noBtn) noBtn.onclick = () => cleanup(false);
+    if (yesBtn) yesBtn.onclick = () => cleanup(true);
+    overlay!.onclick = (e: MouseEvent) => {
+      if (e.target === overlay) cleanup(false);
+    };
+  });
+}
+
 // Self-injecting Subscription & Rewarded Ad Modals (works even without manual HTML edits)
 function ensureMonetizationModals() {
   if (!document.getElementById('calthiSubModal')) {
@@ -752,47 +809,76 @@ function updateStreakBadge() {
   const streak = getCurrentStreak();
   badge.textContent = `🔥 ${streak}-Day Streak`;
 }
+function renderPastTasks() {
+  if (!pastTasksList) return;
+  const currentSel = datePicker?.value || localTodayStr();
+  const pastDates = Object.keys(state.days)
+    .filter(d => d < currentSel && Array.isArray(state.days[d]) && state.days[d].length > 0)
+    .sort((a, b) => b.localeCompare(a)); // Most recent past dates first
 
-function renderCalendar() {
-  if (!calPanel || !calPanel.classList.contains('open')) return;
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-  calMonthTitle.textContent = `${monthNames[calMonth]} ${calYear}`;
-  calDays.innerHTML = '';
+  let totalPastCount = 0;
+  for (const d of pastDates) totalPastCount += state.days[d].length;
 
-  const firstDay = new Date(calYear, calMonth, 1).getDay();
-  const totalDays = new Date(calYear, calMonth + 1, 0).getDate();
-  const selected = datePicker.value;
-  const todayStr = localTodayStr();
-
-  for (let i = 0; i < firstDay; i++) {
-    const empty = document.createElement('div');
-    empty.className = 'cal-day empty-cell';
-    calDays.appendChild(empty);
+  if (pastTasksBtn) {
+    pastTasksBtn.textContent = totalPastCount > 0 ? `📜 Past Tasks (${totalPastCount})` : '📜 Past Tasks';
   }
 
-  for (let d = 1; d <= totalDays; d++) {
-    const ds = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'cal-day';
-    btn.textContent = String(d);
+  if (pastDates.length === 0) {
+    pastTasksList.innerHTML = '<div class="empty">No past tasks before ' + currentSel + '.</div>';
+    return;
+  }
 
-    if (ds === todayStr) btn.classList.add('today');
-    if (ds === selected) btn.classList.add('selected');
-    if (state.deadline && ds === state.deadline) btn.classList.add('deadline');
-    if (state.days[ds] && state.days[ds].length > 0) btn.classList.add('has-tasks');
+  pastTasksList.innerHTML = '';
+  for (const d of pastDates) {
+    state.days[d].forEach((t, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText =
+        'border:1px solid #333; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;';
 
-    btn.onclick = () => {
-      stopActiveTimer(false);
-      datePicker.value = ds;
-      render();
-    };
-    calDays.appendChild(btn);
+      const info = document.createElement('div');
+      info.innerHTML = `<span style="${t.done ? 'text-decoration:line-through; opacity:0.6;' : 'font-weight:700;'}">${t.name}</span>
+        <small style="opacity:0.7; margin-left:6px;">(${d})</small>
+        ${t.done ? '<small style="color:#86efac; margin-left:6px;">✓ Done</small>' : ''}`;
+
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex; gap:6px;';
+
+      const moveBtn = document.createElement('button');
+      moveBtn.type = 'button';
+      moveBtn.className = 't-btn';
+      moveBtn.style.cssText = 'width:auto; padding:4px 9px; font-size:0.74rem;';
+      moveBtn.textContent = '→ Move Here';
+      moveBtn.onclick = () => {
+        if (!state.days[currentSel]) state.days[currentSel] = [];
+        state.days[currentSel].push(t);
+        state.days[d].splice(idx, 1);
+        save();
+        render();
+        showWarning(`Moved "${t.name}" from ${d} to ${currentSel}.`);
+      };
+ const delPastBtn = document.createElement('button');
+      delPastBtn.type = 'button';
+      delPastBtn.className = 'del-btn';
+      delPastBtn.textContent = '✕';
+      delPastBtn.title = 'Delete past task';
+      delPastBtn.onclick = async () => {
+        const ok = await confirmTaskDelete(t.name);
+        if (!ok) return;
+        recordDeletedTask({ ...t }, d);
+        state.days[d].splice(idx, 1);
+        save();
+        render();
+        showWarning(`Moved "${t.name}" to Deleted History.`);
+      };
+
+      actions.appendChild(moveBtn);
+      actions.appendChild(delPastBtn);
+      row.append(info, actions);
+      pastTasksList.appendChild(row);
+    });
   }
 }
+
 
 function render() {
   if (!listEl || !datePicker) return;
@@ -801,7 +887,7 @@ function render() {
   const items = state.days[date];
 
   listEl.innerHTML = '';
-  renderCalendar();
+  renderPastTasks();
 
   if (items.length === 0) {
     listEl.innerHTML = '<div class="empty">No items for this date. Add one above.</div>';
@@ -820,7 +906,16 @@ function render() {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = item.done;
-    cb.onchange = () => {
+     cb.onchange = async () => {
+      if (cb.checked) {
+        const ok = await confirmTaskComplete(item.name);
+        if (!ok) {
+          cb.checked = false;
+          return;
+        }
+        playCompletionChime();
+        showWarning('Awesome! Completed "' + item.name + '" properly.');
+      }
       item.done = cb.checked;
       save();
       syncLeaderboardLive();
@@ -1320,6 +1415,126 @@ function render() {
 
       noteDrawer.appendChild(docList);
     }
+    // ========================================================================
+    // ATTACH VIDEO / HYPERLINKS (YOUTUBE, INSTAGRAM, FACEBOOK, WEB LINKS)
+    // ========================================================================
+    if (!Array.isArray(item.links)) item.links = [];
+
+    const linkBar = document.createElement('div');
+    linkBar.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;';
+
+    const linkUrlIn = document.createElement('input');
+    linkUrlIn.type = 'url';
+    linkUrlIn.placeholder = 'Paste YouTube, Instagram, Facebook, or web link...';
+    linkUrlIn.style.cssText = 'flex:2; min-width:170px;';
+
+    const linkTitleIn = document.createElement('input');
+    linkTitleIn.type = 'text';
+    linkTitleIn.placeholder = 'Label (optional)';
+    linkTitleIn.style.cssText = 'flex:1; min-width:100px;';
+
+    const addLinkBtn = document.createElement('button');
+    addLinkBtn.type = 'button';
+    addLinkBtn.className = 't-btn note-btn';
+    addLinkBtn.style.cssText = 'width:auto; padding:6px 12px;';
+    addLinkBtn.textContent = '🔗 Add Link';
+
+    const saveLink = () => {
+      let rawUrl = linkUrlIn.value.trim();
+      if (!rawUrl) return;
+      if (!/^https?:\/\//i.test(rawUrl)) rawUrl = 'https://' + rawUrl;
+
+      let validUrl: URL;
+      try {
+        validUrl = new URL(rawUrl);
+      } catch {
+        showWarning('Please enter a valid URL (e.g., https://youtube.com...)');
+        return;
+      }
+
+      const host = validUrl.hostname.toLowerCase();
+      const autoLabel =
+        host.includes('youtube.com') || host.includes('youtu.be')
+          ? '▶️ YouTube Video'
+          : host.includes('instagram.com')
+            ? '📸 Instagram Reel/Post'
+            : host.includes('facebook.com') || host.includes('fb.watch')
+              ? '📘 Facebook Video'
+              : validUrl.hostname.replace(/^www\./, '');
+
+      item.links!.push({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: linkTitleIn.value.trim() || autoLabel,
+        url: validUrl.href
+      });
+
+      linkUrlIn.value = '';
+      linkTitleIn.value = '';
+      save();
+      render();
+      showWarning('Link attached to task!');
+    };
+
+    addLinkBtn.onclick = saveLink;
+    linkUrlIn.onkeydown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveLink();
+      }
+    };
+
+    linkBar.append(linkUrlIn, linkTitleIn, addLinkBtn);
+    noteDrawer.appendChild(linkBar);
+
+    if (item.links.length > 0) {
+      const linkList = document.createElement('div');
+      linkList.className = 'doc-list';
+      linkList.style.marginTop = '8px';
+
+      item.links.forEach((lnk: TaskLink, lIdx: number) => {
+        const row = document.createElement('div');
+        row.className = 'doc-item';
+
+        const anchor = document.createElement('a');
+        anchor.href = lnk.url;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.className = 'doc-name';
+        anchor.style.cssText = 'color:#ffe20b; text-decoration:underline; font-weight:700;';
+        anchor.textContent = lnk.title;
+        anchor.title = lnk.url;
+
+        const actions = document.createElement('div');
+        actions.className = 'doc-actions';
+
+        const openLinkBtn = document.createElement('button');
+        openLinkBtn.type = 'button';
+        openLinkBtn.textContent = 'Watch / Open';
+        openLinkBtn.onclick = () => window.open(lnk.url, '_blank', 'noopener,noreferrer');
+
+        const copyLinkBtn = document.createElement('button');
+        copyLinkBtn.type = 'button';
+        copyLinkBtn.className = 't-reset';
+        copyLinkBtn.textContent = 'Copy';
+        copyLinkBtn.onclick = () => copyText(lnk.url, 'video link');
+
+        const rmLinkBtn = document.createElement('button');
+        rmLinkBtn.type = 'button';
+        rmLinkBtn.className = 'del-btn';
+        rmLinkBtn.textContent = '✕';
+        rmLinkBtn.onclick = () => {
+          item.links!.splice(lIdx, 1);
+          save();
+          render();
+        };
+
+        actions.append(openLinkBtn, copyLinkBtn, rmLinkBtn);
+        row.append(anchor, actions);
+        linkList.appendChild(row);
+      });
+
+      noteDrawer.appendChild(linkList);
+    }
 
     noteBtn.onclick = () => noteDrawer.classList.toggle('open');
 
@@ -1356,6 +1571,337 @@ function addTask() {
 // ============================================================================
 // PART 10 OF 10: EVENT LISTENERS, ROLLOVER, SIDE MENU & INITIAL RENDER
 // ============================================================================
+// ============================================================================
+// USER MONTH-TO-MONTH & YEAR-TO-YEAR TIMELINE PLANNER (WITH AI NOTES & DEADLINE)
+// ============================================================================
+const USER_TL_KEY = 'calthi_user_timelines_v1';
+interface TimelineGoal {
+  id: string;
+  mode: 'month' | 'year';
+  period: string;
+  text: string;
+  deadline?: string;
+  notes?: string;
+  done: boolean;
+}
+
+let activeTlMode: 'day' | 'month' | 'year' = 'day';
+
+const viewDayBtn = el('viewDayBtn');
+const viewMonthBtn = el('viewMonthBtn');
+const viewYearBtn = el('viewYearBtn');
+const timelineBoard = el('timelineBoard');
+const timelineHeading = el('timelineHeading');
+const tlPeriodInput = el('tlPeriodInput') as HTMLInputElement | null;
+const tlGoalInput = el('tlGoalInput') as HTMLInputElement | null;
+const tlDeadlineInput = el('tlDeadlineInput') as HTMLInputElement | null;
+const tlAddBtn = el('tlAddBtn');
+const tlGoalList = el('tlGoalList');
+const shareUserTimelineBtn = el('shareUserTimelineBtn');
+
+function loadUserTimelines(): TimelineGoal[] {
+  try {
+    return JSON.parse(localStorage.getItem(USER_TL_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveUserTimelines(goals: TimelineGoal[]) {
+  localStorage.setItem(USER_TL_KEY, JSON.stringify(goals));
+}
+
+function renderUserTimeline() {
+  if (!tlGoalList) return;
+  const goals = loadUserTimelines().filter(g => g.mode === activeTlMode);
+  goals.sort((a, b) => a.period.localeCompare(b.period));
+
+  if (goals.length === 0) {
+    tlGoalList.innerHTML = `<div class="empty">No ${activeTlMode === 'month' ? 'monthly' : 'yearly'} goals saved yet. Add one above!</div>`;
+    return;
+  }
+
+  tlGoalList.innerHTML = '';
+  goals.forEach(g => {
+    const row = document.createElement('div');
+    row.style.cssText =
+      'border:1px solid #333; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;';
+
+    const topLine = document.createElement('div');
+    topLine.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;';
+
+    const left = document.createElement('label');
+    left.style.cssText = 'display:flex; align-items:center; gap:8px; cursor:pointer; flex:1; flex-wrap:wrap;';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = g.done;
+    chk.onchange = () => {
+      const all = loadUserTimelines();
+      const target = all.find(x => x.id === g.id);
+      if (target) {
+        target.done = chk.checked;
+        saveUserTimelines(all);
+        renderUserTimeline();
+      }
+    };
+
+    const deadlineBadge = g.deadline
+      ? `<small style="color:#ff9e66; margin-left:6px; font-weight:700;">⏰ Due: ${g.deadline}</small>`
+      : '';
+
+    const txt = document.createElement('span');
+    txt.innerHTML = `<strong style="color:#ffe20b;">[${g.period}]</strong> <span style="${g.done ? 'text-decoration:line-through; opacity:0.6;' : 'font-weight:700;'}">${g.text}</span>${deadlineBadge}`;
+
+    left.append(chk, txt);
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex; gap:6px; align-items:center;';
+
+    const noteToggleBtn = document.createElement('button');
+    noteToggleBtn.type = 'button';
+    noteToggleBtn.className = 't-btn note-btn';
+    noteToggleBtn.style.cssText = 'width:auto; padding:4px 9px; font-size:0.74rem;';
+    noteToggleBtn.textContent = (g.notes || '').trim() ? 'Notes •' : 'Notes';
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'del-btn';
+    delBtn.textContent = '✕';
+    delBtn.onclick = () => {
+      const next = loadUserTimelines().filter(x => x.id !== g.id);
+      saveUserTimelines(next);
+      renderUserTimeline();
+    };
+
+    actions.append(noteToggleBtn, delBtn);
+    topLine.append(left, actions);
+
+    // Expandable AI Notes & Deadline Editor Drawer for this Milestone
+    const subDrawer = document.createElement('div');
+    subDrawer.className = 'drawer';
+    subDrawer.style.marginTop = '4px';
+
+    const metaRow = document.createElement('div');
+    metaRow.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;';
+
+    const editDueIn = document.createElement('input');
+    editDueIn.type = 'date';
+    editDueIn.value = g.deadline || '';
+    editDueIn.style.cssText = 'width:auto; flex:1; min-width:140px;';
+    editDueIn.onchange = () => {
+      const all = loadUserTimelines();
+      const target = all.find(x => x.id === g.id);
+      if (target) {
+        target.deadline = editDueIn.value;
+        saveUserTimelines(all);
+        renderUserTimeline();
+      }
+    };
+
+    const aiPlanBtn = document.createElement('button');
+    aiPlanBtn.type = 'button';
+    aiPlanBtn.className = 't-btn';
+    aiPlanBtn.style.cssText = 'width:auto; padding:5px 11px; font-size:0.75rem;';
+    aiPlanBtn.textContent = '✨ Generate AI Action Plan';
+
+    metaRow.append(editDueIn, aiPlanBtn);
+
+    const noteArea = document.createElement('textarea');
+    noteArea.className = 'task-notes-box';
+    noteArea.rows = 3;
+    noteArea.placeholder = 'Write milestone notes or click "Generate AI Action Plan"...';
+    noteArea.value = g.notes || '';
+    noteArea.oninput = () => {
+      const all = loadUserTimelines();
+      const target = all.find(x => x.id === g.id);
+      if (target) {
+        target.notes = noteArea.value;
+        saveUserTimelines(all);
+        noteToggleBtn.textContent = noteArea.value.trim() ? 'Notes •' : 'Notes';
+      }
+    };
+
+    aiPlanBtn.onclick = async () => {
+      aiPlanBtn.disabled = true;
+      aiPlanBtn.textContent = 'Thinking...';
+      try {
+        const prompt = `Create a concise, practical step-by-step action plan for this ${g.mode === 'month' ? 'monthly' : 'yearly'} goal (${g.period}${g.deadline ? ', Target Deadline: ' + g.deadline : ''}): "${g.text}". Use plain-text bullet points only.`;
+        const res = await querySingleModel(
+          { id: 'sarvam-105b', label: 'Sarvam 105B 🇮🇳', provider: 'sarvam' },
+          prompt,
+          null
+        );
+        const all = loadUserTimelines();
+        const target = all.find(x => x.id === g.id);
+        if (target) {
+          target.notes = (target.notes?.trim() ? target.notes.trim() + '\n\n' : '') + '[AI Action Plan]\n' + res.text;
+          saveUserTimelines(all);
+          noteArea.value = target.notes;
+          noteToggleBtn.textContent = 'Notes •';
+          showWarning('AI action plan added to milestone notes!');
+        }
+      } catch (err: any) {
+        showWarning('AI Error: ' + (err?.message || 'Could not generate plan'));
+      } finally {
+        aiPlanBtn.disabled = false;
+        aiPlanBtn.textContent = '✨ Generate AI Action Plan';
+      }
+    };
+
+    subDrawer.append(metaRow, noteArea);
+    noteToggleBtn.onclick = () => subDrawer.classList.toggle('open');
+
+    row.append(topLine, subDrawer);
+    tlGoalList.appendChild(row);
+  });
+}
+
+function setTimelineMode(mode: 'day' | 'month' | 'year') {
+  activeTlMode = mode;
+  [viewDayBtn, viewMonthBtn, viewYearBtn].forEach(b => b && b.classList.add('t-reset'));
+
+  if (mode === 'day') {
+    if (viewDayBtn) viewDayBtn.classList.remove('t-reset');
+    if (timelineBoard) timelineBoard.classList.remove('open');
+    return;
+  }
+
+  if (timelineBoard) timelineBoard.classList.add('open');
+  if (mode === 'month') {
+    if (viewMonthBtn) viewMonthBtn.classList.remove('t-reset');
+    if (timelineHeading) timelineHeading.textContent = '🗓️ Month-to-Month Goals Timeline';
+    if (tlPeriodInput) {
+      tlPeriodInput.type = 'month';
+      tlPeriodInput.value = localTodayStr().slice(0, 7);
+    }
+  } else {
+    if (viewYearBtn) viewYearBtn.classList.remove('t-reset');
+    if (timelineHeading) timelineHeading.textContent = '🎯 Year-to-Year Vision Timeline';
+    if (tlPeriodInput) {
+      tlPeriodInput.type = 'number';
+      tlPeriodInput.min = '2026';
+      tlPeriodInput.max = '2040';
+      tlPeriodInput.value = localTodayStr().slice(0, 4);
+    }
+  }
+  renderUserTimeline();
+}
+
+if (viewDayBtn) viewDayBtn.onclick = () => setTimelineMode('day');
+if (viewMonthBtn) viewMonthBtn.onclick = () => setTimelineMode('month');
+if (viewYearBtn) viewYearBtn.onclick = () => setTimelineMode('year');
+
+if (tlAddBtn) {
+  tlAddBtn.onclick = () => {
+    if (activeTlMode === 'day') return;
+    const period = (tlPeriodInput?.value || '').trim();
+    const text = (tlGoalInput?.value || '').trim();
+    const deadline = (tlDeadlineInput?.value || '').trim();
+    if (!period || !text) {
+      showWarning('Enter both a period and a goal first!');
+      return;
+    }
+    const all = loadUserTimelines();
+    all.push({
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      mode: activeTlMode,
+      period,
+      text,
+      deadline,
+      notes: '',
+      done: false
+    });
+    saveUserTimelines(all);
+    if (tlGoalInput) tlGoalInput.value = '';
+    if (tlDeadlineInput) tlDeadlineInput.value = '';
+    renderUserTimeline();
+    showWarning('Saved to your ' + (activeTlMode === 'month' ? 'Month-to-Month' : 'Year-to-Year') + ' timeline!');
+  };
+}
+
+if (shareUserTimelineBtn) {
+  shareUserTimelineBtn.onclick = () => {
+    const mode = activeTlMode === 'year' ? 'year' : 'month';
+    const items = loadUserTimelines()
+      .filter(g => g.mode === mode)
+      .sort((a, b) => a.period.localeCompare(b.period))
+      .slice(0, 7);
+
+    if (items.length === 0) {
+      showWarning('Add at least 1 goal to your timeline before sharing!');
+      return;
+    }
+
+    const nickname = (localStorage.getItem(ALIAS_KEY) || '').trim() || 'Young Builder';
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const bg = ctx.createRadialGradient(540, 320, 60, 540, 675, 980);
+    bg.addColorStop(0, '#261f06');
+    bg.addColorStop(0.6, '#0b0b0b');
+    bg.addColorStop(1, '#000000');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1350);
+    ctx.strokeStyle = 'rgba(255, 226, 11, 0.5)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(44, 44, 992, 1262);
+    ctx.fillStyle = '#ffe20b';
+    ctx.font = '900 52px system-ui, -apple-system, sans-serif';
+    ctx.fillText(mode === 'month' ? 'MONTH-TO-MONTH TIMELINE' : 'YEAR-TO-YEAR TIMELINE', 90, 135);
+    ctx.fillStyle = '#cccccc';
+    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`Planned by ${nickname} • CALTHI™`, 90, 178);
+
+    let y = 260;
+    items.forEach(item => {
+      ctx.strokeStyle = 'rgba(255, 226, 11, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(115, y);
+      ctx.lineTo(115, y + 115);
+      ctx.stroke();
+      ctx.fillStyle = item.done ? '#86efac' : '#ffe20b';
+      ctx.beginPath();
+      ctx.arc(115, y + 10, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+      const dueStr = item.deadline ? ` • Due ${item.deadline}` : '';
+      ctx.fillText(`${item.period}${dueStr}${item.done ? ' ✓' : ''}`, 150, y + 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(item.text.slice(0, 46), 150, y + 58);
+      y += 135;
+    });
+
+    ctx.fillStyle = '#ffe20b';
+    ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Build your timeline free → calthi.review', 90, 1245);
+
+    const caption = `My ${mode === 'month' ? 'Month-to-Month' : 'Year-to-Year'} Timeline on CALTHI™ 🚀 Plan yours at https://calthi.review`;
+    canvas.toBlob(async blob => {
+      if (!blob) return;
+      const file = new File([blob], `CALTHI_${mode}_Timeline.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title: 'My CALTHI™ Timeline', text: caption, files: [file] });
+          return;
+        } catch {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CALTHI_${mode}_Timeline.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      await copyText(caption, 'timeline image & caption');
+    }, 'image/png');
+  };
+}
+
 async function updateMenuReviewBar() {
   const scoreEl = el('navReviewScore');
   const barEl = el('navReviewBar');
@@ -1592,43 +2138,48 @@ if (datePicker) {
     render();
   };
 }
-
 if (deadlinePicker) {
   deadlinePicker.onchange = () => {
     state.deadline = deadlinePicker.value;
     save();
-    renderCalendar();
+    render();
   };
 }
 
-if (openCalBtn && calPanel) {
-  openCalBtn.onclick = () => {
-    calPanel.classList.toggle('open');
-    renderCalendar();
-  };
-}
- 
-if (prevMonthBtn) {
-  prevMonthBtn.onclick = () => {
-    calMonth--;
-    if (calMonth < 0) {
-      calMonth = 11;
-      calYear--;
-    }
-    renderCalendar();
+if (pastTasksBtn && pastTasksPanel) {
+  pastTasksBtn.onclick = () => {
+    pastTasksPanel.classList.toggle('open');
+    renderPastTasks();
   };
 }
 
-if (nextMonthBtn) {
-  nextMonthBtn.onclick = () => {
-    calMonth++;
-    if (calMonth > 11) {
-      calMonth = 0;
-      calYear++;
+if (moveAllPastBtn) {
+  moveAllPastBtn.onclick = () => {
+    const currentSel = datePicker?.value || localTodayStr();
+    const pastDates = Object.keys(state.days).filter(d => d < currentSel);
+    let moved = 0;
+
+    if (!state.days[currentSel]) state.days[currentSel] = [];
+    for (const d of pastDates) {
+      const list = state.days[d] || [];
+      const unfinished = list.filter(t => !t.done);
+      if (unfinished.length > 0) {
+        state.days[currentSel].push(...unfinished);
+        state.days[d] = list.filter(t => t.done);
+        moved += unfinished.length;
+      }
     }
-    renderCalendar();
+
+    if (moved === 0) {
+      showWarning('No unfinished past tasks to move!');
+      return;
+    }
+    save();
+    render();
+    showWarning(`Moved ${moved} unfinished past task(s) to ${currentSel}!`);
   };
 }
+
 
 if (missBtn) {
   missBtn.onclick = () => {

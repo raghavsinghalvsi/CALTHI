@@ -71,32 +71,57 @@
         🔥 0-Day Streak
       </div>
     </div>
+    <!-- Day / Month / Year Timeline Switcher -->
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
+      <button type="button" id="viewDayBtn" class="t-btn" style="width:auto; padding:6px 14px;">📅 Day Plan</button>
+      <button type="button" id="viewMonthBtn" class="t-btn t-reset" style="width:auto; padding:6px 14px;">🗓️ Month-to-Month</button>
+      <button type="button" id="viewYearBtn" class="t-btn t-reset" style="width:auto; padding:6px 14px;">🎯 Year-to-Year</button>
+    </div>
+
+    <!-- Month-to-Month & Year-to-Year Goals Drawer -->
+    <div id="timelineBoard" class="drawer" style="margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <strong id="timelineHeading" style="color:#625911; font-size:0.95rem;">🗓️ Month-to-Month Goals</strong>
+        <button type="button" id="shareUserTimelineBtn" class="t-btn" style="width:auto; padding:5px 12px; font-size:0.75rem;">
+          📸 Save &amp; Share Timeline
+        </button>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <input id="tlPeriodInput" type="month" style="flex:1; min-width:140px;">
+        <input id="tlGoalInput" type="text" placeholder="Enter your monthly or yearly goal..." style="flex:2; min-width:180px;">
+        <button type="button" id="tlAddBtn" class="t-btn" style="width:auto; padding:6px 14px;">+ Save Goal</button>
+      </div>
+
+      <div id="tlGoalList" class="guide-list">
+        <div class="empty">No goals added for this timeline yet.</div>
+      </div>
+    </div>
 
     <div class="row">
       <div class="col">
         <label for="datePicker">Working Date</label>
         <input type="date" id="datePicker" min="2020-01-01" max="2099-12-31">
       </div>
-      <div class="col">
-        <label>&nbsp;</label>
-        <button type="button" id="openCalBtn" class="cal-toggle-btn">Open Calendar</button>
-      </div>
+<!-- Replace the old Open Calendar button in your date row with this: -->
+<button type="button" id="pastTasksBtn" class="t-btn">📜 Past Tasks</button>
+
       <div class="col">
         <label for="deadlinePicker">Deadline (Optional)</label>
         <input type="date" id="deadlinePicker" min="2020-01-01" max="2099-12-31">
       </div>
     </div>
 
-    <div id="calPanel" class="cal-panel">
-      <div class="cal-nav">
-        <button type="button" id="prevMonthBtn">◀</button>
-        <span id="calMonthTitle" class="cal-month-title"></span>
-        <button type="button" id="nextMonthBtn">▶</button>
+     <div id="pastTasksPanel" class="drawer" style="margin-bottom: 14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+        <strong style="color:#59500c; font-size:0.9rem;">📜 Past Tasks (Before Selected Date)</strong>
+        <button type="button" id="moveAllPastBtn" class="t-btn" style="width:auto; padding:5px 10px; font-size:0.75rem;">
+          Move All Unfinished to Selected Date
+        </button>
       </div>
-      <div class="cal-weekdays">
-        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      <div id="pastTasksList" class="guide-list">
+        <div class="empty">No past tasks found.</div>
       </div>
-      <div id="calDays" class="cal-days"></div>
     </div>
 
     <div class="row">
@@ -118,129 +143,144 @@
   </div>
 
 
-   
-
-    <h2 style="color: #71650d; font-size: 1.2rem; margin: 0 0 14px; text-align: center;">How to Use CALTHI</h2>
+    <h2 style="color: #524a10; font-size: 1.25rem; margin: 0 0 6px; ; text-align: center;">How to Use CALTHI™ (V1.27.1 BETA)</h2>
+    <p class="slide-text" style="margin-bottom: 16px; text-align: center; font-size: 0.88rem; color: #827729;">
+      Zero login. Zero setup. Follow these 8 simple steps to plan your day, lock into deep focus, and use 25 AI models inside every task.
+    </p>
 
     <div class="guide-list">
       <div class="guide-card">
-        <h3>1. Pick Your Date &amp; Exam Deadline</h3>
-        <p>Select your <strong>Working Date</strong> (or tap <strong>Open Calendar</strong> to jump across days). Set an optional <strong>Deadline</strong> so CALTHI warns you if tasks get pushed past your exam or due date.</p>
+        <h3>1. Plan Your Day in 0 Seconds</h3>
+        <p>Select your date, optionally set a final <strong>Deadline</strong>, type your task, set <strong>Hours : Minutes : Seconds</strong>, and press <strong>Add</strong>. Everything saves privately on your device offline.</p>
       </div>
 
       <div class="guide-card">
-        <h3>2. Launch Full-Screen Focus Mode (CALTHI Timer)</h3>
-        <p>Type your chapter or task, set <strong>Hours : Minutes : Seconds</strong>, and click <strong>Start</strong>. CALTHI opens a distraction-free <strong>Full-Screen Timer</strong> showing your task notes, live motivational prompts, and a completion chime—with only a <strong>Stop</strong> button so you stay locked in.</p>
+        <h3>2. Lock Into Full-Screen CALTHI Timer</h3>
+        <p>Click <strong>Start</strong> on any task to enter a distraction-free <strong>Full-Screen Focus Timer</strong> showing your task notes, rotating motivation quotes, a Stop-only lock, and a completion chime at zero.</p>
       </div>
 
       <div class="guide-card">
-        <h3>3. Compare 10+ AIs, Create Study Photos &amp; Save Files</h3>
-        <p>Tap <strong>Notes</strong> on any task to write formulas or questions, click <strong>+ Attach Files</strong> to save PDFs/images offline, or tap <strong>✨ Ask AI</strong> to compare <strong>10 AI models side-by-side</strong>, generate study diagrams with <strong>🎨 Create Photo</strong>, and insert the best answer with <strong>Write in Note</strong>.</p>
+        <h3>3. Check Off Work &amp; Build Your 🔥 Streak</h3>
+        <p>Tick the checkbox when finished and confirm <em>"Did you complete it properly?"</em> to log your progress and keep your live <strong>🔥 X-Day Streak</strong> growing every day.</p>
       </div>
 
       <div class="guide-card">
-        <h3>4. Missed Today? Shift All Unfinished Tasks in One Tap</h3>
-        <p>If a day slips, click <strong>Missed Today → Shift to Next Day</strong>. Every unfinished task—along with its notes, AI answers, and attached files—moves automatically to tomorrow.</p>
+        <h3>4. Store Notes, PDFs, Photos &amp; Video Links Inside Tasks</h3>
+        <p>Click <strong>Notes</strong> on any task to write ideas, attach offline <strong>PDFs/photos</strong>, or save <strong>YouTube, Instagram, Facebook, and web links</strong> right inside that task.</p>
       </div>
 
       <div class="guide-card">
-        <h3>5. Claim Your Nickname &amp; Climb the Live Leaderboard</h3>
-        <p>Open <strong>Menu → Account</strong> to protect your nickname with a password, then check <strong>Menu → 🏆 Leaderboard</strong> to track real-time focus minutes and completed tasks against other students.</p>
+        <h3>5. Compare 25 AIs (10 Made-in-India 🇮🇳 + 15 Global)</h3>
+        <p>Inside <strong>Notes</strong>, click <strong>✨ Ask AI → Compare 25 AIs</strong>. Models 1–5 (including <strong>Sarvam 105B 🇮🇳</strong> &amp; <strong>Gemini 3.5 Flash</strong>) are free forever—and you can unlock any paid AI for 1 free view via a 5-second ad or upgrade for 30 days. Click <strong>Write in Note</strong> to save the <strong>★ Best Pick</strong>.</p>
       </div>
 
       <div class="guide-card">
-        <h3>6. Custom Wallpapers &amp; Dark / Light Mode</h3>
-        <p>Use the top-right bar anytime to switch between <strong>☀ Light / 🌙 Dark</strong> mode or set a custom transparent background wallpaper from your device.</p>
+        <h3>6. Auto-Read Attached PDFs &amp; Photos + Create Visuals</h3>
+        <p>Attach any photo or PDF to a task and click <strong>Compare 25 AIs</strong>—CALTHI™ extracts the content in ~2 seconds so all 25 AIs answer from your file. Use <strong>🎨 Create Photo</strong> to generate diagrams.</p>
+      </div>
+
+      <div class="guide-card">
+        <h3>7. Never Lose Momentum with Missed Today &amp; Past Tasks</h3>
+        <p>Fell behind? Tap <strong>Missed Today</strong> to move all unfinished tasks, notes, links, and files to tomorrow—or open <strong>📜 Past Tasks</strong> anytime. Deleted a task by mistake? Restore it in <strong>Menu → Account → Deleted Task History</strong>.</p>
+      </div>
+
+      <div class="guide-card">
+        <h3>8. Compete, Share Cards &amp; Customize 3D Vibes</h3>
+        <p>Claim a password-protected nickname in <strong>Menu → Account</strong> to climb the <strong>🏆 Live Leaderboard</strong>, share custom <strong>📸 Share Progress</strong> / <strong>🏆 Share My Rank</strong> cards, and switch between  <strong>Dark/Light Mode</strong> anytime.</p>
       </div>
     </div>
-  </div>
 
-      <!-- What Makes Us Different From Other Apps -->
-    <section class="diff-section" aria-labelledby="diffTitle">
-      <h2 id="diffTitle" class="diff-heading">What Makes Us Different From Other Apps</h2>
-      <p class="diff-sub">Built specifically for Indian students and young builders — zero signup, offline-first, and everything inside one task.</p>
+
+         <!-- 6-App Competitor Comparison Section -->
+    <section class="diff-section" style="margin-top: 26px;">
+      <h2 class="diff-heading">How CALTHI™ Compares to 5 Similar Apps</h2>
+      <p class="diff-sub">
+        Side-by-side comparison of CALTHI™ V1.27.1 against Notion, TickTick, Forest, Poe, and Perplexity.
+      </p>
 
       <div class="compare-table-wrap">
-        <table class="compare-table diff-table">
+        <table class="compare-table">
           <thead>
             <tr>
               <th>Feature</th>
-              <th class="col-super">CALTHI™</th>
+              <th class="col-super">CALTHI™ V1.27.1</th>
               <th>Notion</th>
-             
-              <th>Google Tasks</th>
               <th>TickTick</th>
-              <th>ChatGPT</th>
+              <th>Forest</th>
+              <th>Poe</th>
+              <th>Perplexity</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Zero-Login (No Email / Signup)</td>
-              <td class="col-super"><span class="chk">✓ Instant</span></td>
-              <td><span class="crs">✕</span></td>
-              
-              <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
+              <td><strong>Core Purpose</strong></td>
+              <td class="col-super"><strong>Task timer + notes + 25 AIs</strong></td>
+              <td>Heavy docs &amp; databases</td>
+              <td>To-do &amp; habit tracker</td>
+              <td>Pomodoro focus timer</td>
+              <td>Multi-AI chatbot</td>
+              <td>AI web search</td>
             </tr>
             <tr>
-              <td>1-Tap "Missed Today" Task Rollover</td>
-              <td class="col-super"><span class="chk">✓ 1-Click</span></td>
-              <td><span class="crs">✕ Manual</span></td>
-              
-              <td><span class="crs">✕ Manual</span></td>
-              <td><span class="crs">✕ Manual</span></td>
-              <td><span class="crs">✕</span></td>
+              <td><strong>Login &amp; Offline</strong></td>
+              <td class="col-super"><strong>0 sec • Zero Login • 100% Local</strong></td>
+              <td>Login required; slow sync</td>
+              <td>Account required</td>
+              <td>Account for sync</td>
+              <td>Mandatory login; online</td>
+              <td>Mandatory login; online</td>
             </tr>
             <tr>
-              <td>Per-Task H:M:S Countdown Timer</td>
-              <td class="col-super"><span class="chk">✓ Built-in</span></td>
-              <td><span class="crs">✕</span></td>
-             
-              <td><span class="crs">✕</span></td>
-              <td>Pomodoro only</td>
-              <td><span class="crs">✕</span></td>
+              <td><strong>Missed-Day Fix</strong></td>
+              <td class="col-super"><strong>1-Tap Rollover + Past Tasks</strong></td>
+              <td>Manual drag &amp; drop</td>
+              <td>Manual postpone</td>
+              <td>No task planner</td>
+              <td>No task planner</td>
+              <td>No task planner</td>
             </tr>
             <tr>
-              <td>Notes + Offline PDF/File Attachments Inside Task</td>
-              <td class="col-super"><span class="chk">✓ Offline</span></td>
-              <td>Cloud only</td>
-             
-              <td><span class="crs">✕</span></td>
-              <td>Paid plan</td>
-              <td>No tasks</td>
+              <td><strong>Built-In AI</strong></td>
+              <td class="col-super"><strong>25 AIs (10 Indian 🇮🇳) per task</strong></td>
+              <td>1 AI add-on</td>
+              <td>No multi-AI</td>
+              <td>None</td>
+              <td>Global bots (chat only)</td>
+              <td>Search + global LLMs</td>
             </tr>
             <tr>
-              <td>Multi-AI Compare + 1-Tap "Write in Note"</td>
-              <td class="col-super"><span class="chk">✓ 10+ AIs</span></td>
-              <td>1 AI (~₹850/mo)</td>
-              
-              <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
-              <td>1 AI only</td>
+              <td><strong>Task Workspace</strong></td>
+              <td class="col-super"><strong>Timer + Notes + PDF/Photo + Links</strong></td>
+              <td>Complex nested pages</td>
+              <td>Basic attachments</td>
+              <td>Timer only</td>
+              <td>Chat uploads only</td>
+              <td>Chat uploads only</td>
             </tr>
             <tr>
-              <td>Built-in Indian AI (Sarvam AI 🇮🇳)</td>
-              <td class="col-super"><span class="chk">✓ Free</span></td>
-              <td><span class="crs">✕</span></td>
-             
-              <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
-              <td><span class="crs">✕</span></td>
+              <td><strong>India Pricing</strong></td>
+              <td class="col-super"><strong>₹0 Free (Ad Unlocks) • ₹49 / ₹99</strong></td>
+              <td>~₹850+/mo (+ AI extra)</td>
+              <td>~₹300/mo</td>
+              <td>~₹350 + Pro</td>
+              <td>~₹1,650+/mo</td>
+              <td>~₹1,650+/mo</td>
             </tr>
             <tr>
-              <td>Student Starting Price</td>
-              <td class="col-super"><strong style="color: #675d0f;">₹0 (Pro ₹49)</strong></td>
-              <td>₹0 / ₹850+ AI</td>
-             
-              <td>₹0 (Basic)</td>
-              <td>₹0 / ₹250+</td>
-              <td>₹0 / ₹1,650+</td>
+              <td><strong>Streaks &amp; Rank</strong></td>
+              <td class="col-super"><strong>🔥 Streak + Live Rank + Share Cards</strong></td>
+              <td>None</td>
+              <td>Basic stats</td>
+              <td>Tree garden</td>
+              <td>None</td>
+              <td>None</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+
+
   <!-- Full-Screen CALTHI Timer Overlay -->
   <div id="fsTimerOverlay" class="fs-timer-overlay" aria-hidden="true">
     <div class="fs-timer-brand">CALTHI TIMER</div>
