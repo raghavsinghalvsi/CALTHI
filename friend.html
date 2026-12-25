@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Friends &amp; 1v1 Games — CALTHI™</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+    <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
+    <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
+    <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
+  </div>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <a href="index.html" class="ext-link">← Back to Home</a>
+      <a href="clan.html" id="openClanPageLink" class="ext-link" style="display:none; border-color:#ffe20b; color:#ffe20b;">⚔️ Open My Clan Arena →</a>
+    </div>
+
+    <!-- Add Friend via CAL-...........xyz Code -->
+    <div class="guide-card" style="margin-bottom:16px;">
+      <h2 style="color:#ffe20b; font-size:1.15rem; margin:0 0 6px;">👥 Add Friend by Code</h2>
+      <p style="font-size:0.82rem; margin:0 0 10px;">
+        Paste your friend's <code>CAL-...........xyz</code> code (from their <strong>Account</strong> page) to add them and play 1v1 break games!
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="friendCodeInput" type="text" placeholder="Paste CAL-XXXXXX-XXXXXXxyz..." style="flex:2; min-width:190px; font-family:monospace;">
+        <button type="button" id="addFriendBtn" class="t-btn" style="width:auto; padding:6px 14px;">+ Add Friend</button>
+      </div>
+      <p id="friendStatus" class="slide-hint" style="margin-top:6px;"></p>
+      <div id="friendsListBox" class="guide-list" style="margin-top:10px;">
+        <div class="empty">No friends added yet.</div>
+      </div>
+    </div>
+
+    <!-- 5 Live 2-Player 1v1 Games (You vs Selected Friend) -->
+    <div class="guide-card" style="margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <h3 style="color:#ffe20b; margin:0;">🎮 2-Player Friend Duel (5 Live Games)</h3>
+        <span id="friendDuelStatus" style="font-size:0.74rem; color:#aaa; font-weight:800;">Select a friend below</span>
+      </div>
+
+      <select id="duelFriendSelect" style="margin-bottom:10px;">
+        <option value="">-- Choose a Friend to Play 1v1 --</option>
+      </select>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="t-btn fgame-tab-btn" data-game="ttt" style="width:auto; padding:5px 9px; font-size:0.74rem;">❌⭕ Tic-Tac-Toe</button>
+        <button type="button" class="t-btn t-reset fgame-tab-btn" data-game="chess" style="width:auto; padding:5px 9px; font-size:0.74rem;">♟️ 5×5 Chess</button>
+        <button type="button" class="t-btn t-reset fgame-tab-btn" data-game="c4" style="width:auto; padding:5px 9px; font-size:0.74rem;">🔴🟡 Connect-4</button>
+        <button type="button" class="t-btn t-reset fgame-tab-btn" data-game="rps" style="width:auto; padding:5px 9px; font-size:0.74rem;">✊✋✌️ RPS</button>
+        <button type="button" class="t-btn t-reset fgame-tab-btn" data-game="ship" style="width:auto; padding:5px 9px; font-size:0.74rem;">🚢 Battleship</button>
+      </div>
+
+      <div id="friendDuelStage" style="min-height:150px;"></div>
+    </div>
+
+    <!-- Join or Create a Clan -> Opens clan.html -->
+    <div class="guide-card">
+      <h3 style="color:#615811; margin:0 0 6px;">⚔️ Join or Create a Clan</h3>
+      <p style="font-size:0.82rem; margin:0 0 10px;">
+        Enter a Clan Code to unlock the full <strong>Clan Arena &amp; 6-Game Group Arcade</strong> (<code>clan.html</code>).
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="joinClanCodeIn" type="text" maxlength="16" placeholder="Clan Code (e.g. JEE2027)" style="flex:2; min-width:160px; text-transform:uppercase;">
+        <button type="button" id="enterClanBtn" class="t-btn" style="width:auto; padding:6px 14px;">Enter Clan Arena →</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module">
+    import { initFriend1v1Arena } from '/src/friendGames.ts';
+
+    const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
+    const FRIENDS_KEY = 'calthi_saved_friends_v1';
+    const CLAN_KEY = 'calthi_active_clan';
+
+    const openClanPageLink = document.getElementById('openClanPageLink');
+    if (localStorage.getItem(CLAN_KEY) && openClanPageLink) openClanPageLink.style.display = 'inline-block';
+
+    const loadFriends = () => {
+      try { return JSON.parse(localStorage.getItem(FRIENDS_KEY) || '[]'); } catch { return []; }
+    };
+    const saveFriends = list => localStorage.setItem(FRIENDS_KEY, JSON.stringify(list));
+
+    async function getMyFriendCode() {
+      const nick = (localStorage.getItem('calthi_alias') || '').trim();
+      const pass = (localStorage.getItem('calthi_alias_pass') || '').trim();
+      if (!nick || pass.length < 4) return { name: nick, code: '' };
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cal_id::' + nick.toLowerCase() + '::' + pass));
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789@#$%&*';
+      const bytes = new Uint8Array(buf);
+      let mid = '';
+      for (let i = 0; i < 12; i++) mid += chars[bytes[i] % chars.length];
+      return { name: nick, code: `CAL-${mid.slice(0, 6)}-${mid.slice(6, 12)}xyz` };
+    }
+
+    let myIdentity = { name: '', code: '' };
+    getMyFriendCode().then(res => (myIdentity = res));
+
+    const duelSelect = document.getElementById('duelFriendSelect');
+    const arena = initFriend1v1Arena(
+      () => myIdentity,
+      () => {
+        const list = loadFriends();
+        return list.find(f => f.friendCode === duelSelect.value) || null;
+      }
+    );
+
+    duelSelect.onchange = () => {
+      if (duelSelect.value) arena.startPolling();
+    };
+
+    function renderFriends() {
+      const box = document.getElementById('friendsListBox');
+      const list = loadFriends();
+      duelSelect.innerHTML = '<option value="">-- Choose a Friend to Play 1v1 --</option>' +
+        list.map(f => `<option value="${f.friendCode}">${f.name} (${f.friendCode})</option>`).join('');
+
+      if (list.length === 0) {
+        box.innerHTML = '<div class="empty">No friends added yet. Paste a CAL-...xyz code above!</div>';
+        return;
+      }
+      box.innerHTML = '';
+      list.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'border:1px solid #333; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;';
+        row.innerHTML = `<div><strong style="color:#ffe20b;">${f.name}</strong> <small style="opacity:0.7;">(${f.region || 'India'})</small><br><small style="font-family:monospace; opacity:0.65;">${f.friendCode}</small></div>`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del-btn';
+        del.textContent = '✕';
+        del.onclick = () => {
+          list.splice(idx, 1);
+          saveFriends(list);
+          renderFriends();
+        };
+        row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById('addFriendBtn').onclick = async () => {
+      const code = document.getElementById('friendCodeInput').value.trim();
+      const status = document.getElementById('friendStatus');
+      if (!code.startsWith('CAL-') || !code.endsWith('xyz')) {
+        status.style.color = '#ff580b';
+        status.textContent = 'Invalid format! Friend codes start with CAL- and end with xyz.';
+        return;
+      }
+      status.style.color = '#ffe20b';
+      status.textContent = 'Searching for friend...';
+      try {
+        const res = await fetch(`${WORKER_BASE}/friend-lookup?code=${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || 'Friend not found');
+        const list = loadFriends();
+        if (!list.some(x => x.friendCode === data.friend.friendCode)) {
+          list.push(data.friend);
+          saveFriends(list);
+        }
+        document.getElementById('friendCodeInput').value = '';
+        status.style.color = '#86efac';
+        status.textContent = `Added ${data.friend.name} to your Friends List!`;
+        renderFriends();
+      } catch (err) {
+        status.style.color = '#ff580b';
+        status.textContent = err.message;
+      }
+    };
+
+    document.getElementById('enterClanBtn').onclick = () => {
+      const code = document.getElementById('joinClanCodeIn').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!code) return;
+      localStorage.setItem(CLAN_KEY, code);
+      window.location.href = 'clan.html';
+    };
+
+    renderFriends();
+  </script>
+</body>
+</html>

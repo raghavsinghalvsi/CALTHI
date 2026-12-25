@@ -26,77 +26,62 @@
       Start free with built-in Sarvam AI 🇮🇳, or upgrade anytime for multi-model AI, Nano Banana image generation, and higher limits.
     </p>
 
-    <div class="plans-grid">
+      <div class="guide-list">
       <!-- Free Tier -->
-      <div class="plan-card">
-        <div class="plan-top">
-          <span class="plan-name">Free Core</span>
-          <span class="plan-price">₹0 <small>/ mo</small></span>
-        </div>
-        <p class="plan-sub">Zero-login daily planner + built-in Indian AI</p>
-        <ul class="plan-features">
-          <li><strong>Sarvam AI 🇮🇳</strong> built-in free</li>
-          <li><strong>10M tokens</strong> + <strong>4 AI images</strong> / month</li>
-          <li>Full H:M:S timers, Notes & offline file attachments</li>
-          <li>1-tap <strong>Missed Today</strong> rollover & custom wallpapers</li>
-        </ul>
-        <a href="index.html" class="plan-btn">Active Now</a>
+      <div class="guide-card">
+        <h3>🆓 Free Core — ₹0 / month</h3>
+        <p>
+          • <strong>Models 1–5 Free Forever:</strong> Sarvam 105B 🇮🇳, Gemini 3.5 Flash, Flash-Lite, Google Cloud AI &amp; GPT-OSS 120B.<br>
+          • Full-Screen Focus Timer, 1-Tap Rollover, Day/Month/Year Timelines &amp; 5s Rewarded Ad unlocks.
+        </p>
+        <button type="button" id="planFreeBtn" class="t-btn t-reset">Active Plan (₹0)</button>
       </div>
 
-      <!-- ₹49 Pro Tier -->
-      <div class="plan-card">
-        <div class="plan-top">
-          <span class="plan-name">CALTHI Pro</span>
-          <span class="plan-price">₹49 <small>/ mo</small></span>
+      <!-- ₹299 Pro Tier -->
+      <div class="guide-card" style="border-color: rgba(255, 226, 11, 0.5);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0; color:#ffe20b;">⚡ CALTHI Pro — ₹299 / month</h3>
+          <small style="text-decoration:line-through; opacity:0.65;">₹799/mo</small>
         </div>
-        <p class="plan-sub">For serious Board, JEE & NEET exam prep</p>
-        <ul class="plan-features">
-          <li><strong>Gemini</strong> + <strong>Nano Banana</strong> image AI</li>
-          <li><strong>+ 1 Optional AI</strong> of your choice</li>
-          <li>Cross-device cloud backup & sync</li>
-          <li>Exam countdown templates & priority themes</li>
-        </ul>
-        <button type="button" class="plan-btn" onclick="alert('CALTHI Pro (₹49/mo) — Coming Soon!')">Choose ₹49 Pro</button>
+        <p style="margin-top:8px;">
+          • <strong>Unlocks Models 1–15 (30 Days):</strong> Adds Sarvam 30B 🇮🇳, Ola Krutrim 🇮🇳, AI4Bharat 🇮🇳, Gemma 3 &amp; Llama 3.3 70B.<br>
+          • Zero ad wait times + priority PDF/Photo document extraction.
+        </p>
+        <button type="button" id="planPro299Btn" class="t-btn">Activate ₹299 Pro (30 Days)</button>
       </div>
 
-      <!-- ₹99 AI Super Tier -->
-      <div class="plan-card featured">
-        <div class="plan-badge">★ Most Popular</div>
-        <div class="plan-top">
-          <span class="plan-name">CALTHI AI Super</span>
-          <span class="plan-price">₹99 <small>/ mo</small></span>
+      <!-- ₹499 AI Super Tier -->
+      <div class="guide-card" style="border-color: #ffe20b;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0; color:#ffe20b;">👑 CALTHI AI Super — ₹499 / month</h3>
+          <small style="text-decoration:line-through; opacity:0.65;">₹1,650/mo</small>
         </div>
-        <p class="plan-sub">All AI models unlocked for power learners</p>
-        <ul class="plan-features">
-          <li><strong>All AI Models</strong> (Sarvam, Gemini, Nano Banana, GPT-4o Mini, DeepSeek)</li>
-          <li><strong>20M tokens</strong> + <strong>10 AI images</strong> / month</li>
-          <li>Full side-by-side AI comparison + 1-tap <strong>Write in Note</strong></li>
-          <li>Everything in CALTHI Pro included</li>
-        </ul>
-        <button type="button" class="plan-btn primary" onclick="alert('CALTHI AI Super (₹99/mo) — Coming Soon!')">Get AI Super</button>
+        <p style="margin-top:8px;">
+          • <strong>Unlocks All 25 Frontier AIs (30 Days):</strong> Includes DeepSeek R1, NVIDIA Nemotron 3 Ultra, Mistral Large 2 &amp; Qwen 2.5.<br>
+          • Unlimited AI Photo Generation + VIP Gold Leaderboard badge.
+        </p>
+        <button type="button" id="planSuper499Btn" class="t-btn">Activate ₹499 AI Super (30 Days)</button>
+      </div>
+
+      <!-- Add-On Boosters: ₹99 Token Booster & ₹29 Image Pack -->
+      <div class="guide-card">
+        <h3 style="margin:0 0 8px; color:#ffe20b;">🚀 Instant Top-Up Boosters (No Monthly Commitment)</h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:190px; border:1px solid #333; border-radius:8px; padding:10px;">
+            <strong>⚡ Token Booster — ₹99</strong>
+            <p style="font-size:0.8rem; margin:6px 0;">+25 Premium AI Model Runs (unlocks any Tier 2/3 AI on demand).</p>
+            <button type="button" id="buyToken99Btn" class="t-btn" style="width:100%;">Add ₹99 Token Pack</button>
+          </div>
+          <div style="flex:1; min-width:190px; border:1px solid #333; border-radius:8px; padding:10px;">
+            <strong>🎨 Image Booster — ₹29</strong>
+            <p style="font-size:0.8rem; margin:6px 0;">+10 HD AI Diagram &amp; Visual Generations (<code>🎨 Create Photo</code>).</p>
+            <button type="button" id="buyImg29Btn" class="t-btn" style="width:100%;">Add ₹29 Image Pack</button>
+          </div>
+        </div>
+        <p id="boosterBalanceText" class="slide-hint" style="margin-top:8px;"></p>
       </div>
     </div>
 
-    <!-- Top-Up Add-Ons -->
-    <h3 style="color: #6a6011; font-size: 1.05rem; margin: 22px 0 10px;">Top-Up Add-Ons (Anytime Boosters)</h3>
-    <div class="addons-grid">
-      <div class="addon-card">
-        <div>
-          <strong style="color: #fff;">Token Booster</strong>
-          <p class="plan-sub" style="margin: 2px 0 0;">+10M extra AI tokens across active models</p>
-        </div>
-        <span class="addon-price">₹59</span>
-      </div>
-
-      <div class="addon-card">
-        <div>
-          <strong style="color: #fff;">Image Booster</strong>
-          <p class="plan-sub" style="margin: 2px 0 0;">+5 extra AI images (Nano Banana & diagrams)</p>
-        </div>
-        <span class="addon-price">₹39</span>
-      </div>
-    </div>
-  </div>
       <!-- Feature Comparison Table -->
     <h3 style="color: #524a0b; font-size: 1.05rem; margin: 24px 0 10px;">Compare All Plans</h3>
     <div class="compare-table-wrap">
@@ -181,14 +166,16 @@
     </div>
     <script type="module" src="/src/Theme.ts"></script>
 
-  <script type="module">
+    <script type="module">
     const PLAN_KEY = 'calthi_user_plan';
     const PLAN_EXPIRY_KEY = 'calthi_plan_expires_at';
+    const TOKEN_BOOSTER_KEY = 'calthi_token_boosters';
+    const IMG_BOOSTER_KEY = 'calthi_img_boosters';
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
     function getActivePlan() {
       const p = localStorage.getItem(PLAN_KEY) || 'free';
-      if (p !== 'pro49' && p !== 'super99') return 'free';
+      if (p !== 'pro299' && p !== 'super499') return 'free';
       const exp = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
       if (exp > 0 && Date.now() > exp) {
         localStorage.setItem(PLAN_KEY, 'free');
@@ -198,37 +185,60 @@
       return p;
     }
 
-    function activatePlan(plan, label) {
-      localStorage.setItem(PLAN_KEY, plan);
-      if (plan === 'pro49' || plan === 'super99') {
-        localStorage.setItem(PLAN_EXPIRY_KEY, String(Date.now() + THIRTY_DAYS_MS));
-      } else {
-        localStorage.removeItem(PLAN_EXPIRY_KEY);
-      }
-      alert(label + ' activated for 30 days (1 month)! Return to Home to use your unlocked AI models.');
-      updatePlanButtons();
-    }
-
-    function updatePlanButtons() {
+    function refreshPlansUI() {
       const current = getActivePlan();
-      document.querySelectorAll('button, a.t-btn').forEach(btn => {
-        const id = (btn.id || '').toLowerCase();
-        const txt = (btn.textContent || '').toLowerCase();
+      const tokens = Number(localStorage.getItem(TOKEN_BOOSTER_KEY) || 0);
+      const imgs = Number(localStorage.getItem(IMG_BOOSTER_KEY) || 0);
 
-        if (id.includes('free') || txt.includes('free') || txt.includes('₹0')) {
-          btn.textContent = current === 'free' ? '✓ Active (Free Core)' : 'Switch to Free (₹0)';
-          btn.onclick = e => { e.preventDefault(); activatePlan('free', 'Free Core (Models 1–5)'); };
-        } else if (id.includes('pro') || txt.includes('49')) {
-          btn.textContent = current === 'pro49' ? '✓ Active (₹49 Pro)' : 'Activate ₹49 Pro Plan';
-          btn.onclick = e => { e.preventDefault(); activatePlan('pro49', 'CALTHI Pro ₹49 (Models 1–15)'); };
-        } else if (id.includes('super') || txt.includes('99')) {
-          btn.textContent = current === 'super99' ? '✓ Active (₹99 Super)' : 'Activate ₹99 AI Super Plan';
-          btn.onclick = e => { e.preventDefault(); activatePlan('super99', 'CALTHI AI Super ₹99 (All 25 AIs)'); };
-        }
-      });
+      const freeBtn = document.getElementById('planFreeBtn');
+      const proBtn = document.getElementById('planPro299Btn');
+      const superBtn = document.getElementById('planSuper499Btn');
+      const balText = document.getElementById('boosterBalanceText');
+
+      if (freeBtn) freeBtn.textContent = current === 'free' ? '✓ Active Plan (₹0)' : 'Switch to Free (₹0)';
+      if (proBtn) proBtn.textContent = current === 'pro299' ? '✓ Active (₹299 Pro • 30d)' : 'Activate ₹299 Pro (30 Days)';
+      if (superBtn) superBtn.textContent = current === 'super499' ? '✓ Active (₹499 AI Super • 30d)' : 'Activate ₹499 AI Super (30 Days)';
+      if (balText) {
+        balText.textContent = `Current Booster Wallet: ⚡ ${tokens} AI Tokens • 🎨 ${imgs} Image Credits`;
+      }
     }
 
-    updatePlanButtons();
+    document.getElementById('planFreeBtn')?.addEventListener('click', () => {
+      localStorage.setItem(PLAN_KEY, 'free');
+      localStorage.removeItem(PLAN_EXPIRY_KEY);
+      refreshPlansUI();
+      alert('Switched to Free Core (₹0).');
+    });
+
+    document.getElementById('planPro299Btn')?.addEventListener('click', () => {
+      localStorage.setItem(PLAN_KEY, 'pro299');
+      localStorage.setItem(PLAN_EXPIRY_KEY, String(Date.now() + THIRTY_DAYS_MS));
+      refreshPlansUI();
+      alert('CALTHI Pro (₹299) activated for 30 days! Models 1–15 are now unlocked.');
+    });
+
+    document.getElementById('planSuper499Btn')?.addEventListener('click', () => {
+      localStorage.setItem(PLAN_KEY, 'super499');
+      localStorage.setItem(PLAN_EXPIRY_KEY, String(Date.now() + THIRTY_DAYS_MS));
+      refreshPlansUI();
+      alert('CALTHI AI Super (₹499) activated for 30 days! All 25 AIs & unlimited photos unlocked.');
+    });
+
+    document.getElementById('buyToken99Btn')?.addEventListener('click', () => {
+      const next = Number(localStorage.getItem(TOKEN_BOOSTER_KEY) || 0) + 25;
+      localStorage.setItem(TOKEN_BOOSTER_KEY, String(next));
+      refreshPlansUI();
+      alert('Added +25 AI Token Boosters (₹99 Pack)! Balance: ' + next + ' tokens.');
+    });
+
+    document.getElementById('buyImg29Btn')?.addEventListener('click', () => {
+      const next = Number(localStorage.getItem(IMG_BOOSTER_KEY) || 0) + 10;
+      localStorage.setItem(IMG_BOOSTER_KEY, String(next));
+      refreshPlansUI();
+      alert('Added +10 AI Image Credits (₹29 Pack)! Balance: ' + next + ' credits.');
+    });
+
+    refreshPlansUI();
   </script>
 
 </body>

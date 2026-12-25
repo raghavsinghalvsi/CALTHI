@@ -259,17 +259,17 @@ const AI_MODELS = [
 ];
 
 const PLAN_EXPIRY_KEY = 'calthi_plan_expires_at';
+const TOKEN_BOOSTER_KEY = 'calthi_token_boosters';
+const IMG_BOOSTER_KEY = 'calthi_img_boosters';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-type PlanType = 'free' | 'pro49' | 'super99';
+export type PlanType = 'free' | 'pro299' | 'super499';
 
 function getUserPlan(): PlanType {
   const p = localStorage.getItem(PLAN_KEY);
-  if (p !== 'pro49' && p !== 'super99') return 'free';
-
-  const expiresAt = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
-  if (expiresAt > 0 && Date.now() > expiresAt) {
-    // 30-day monthly cycle completed -> reset to free so user can renew
+  if (p !== 'pro299' && p !== 'super499') return 'free';
+  const exp = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
+  if (exp > 0 && Date.now() > exp) {
     localStorage.setItem(PLAN_KEY, 'free');
     localStorage.removeItem(PLAN_EXPIRY_KEY);
     return 'free';
@@ -279,7 +279,7 @@ function getUserPlan(): PlanType {
 
 function setUserPlan(plan: PlanType) {
   localStorage.setItem(PLAN_KEY, plan);
-  if (plan === 'pro49' || plan === 'super99') {
+  if (plan === 'pro299' || plan === 'super499') {
     localStorage.setItem(PLAN_EXPIRY_KEY, String(Date.now() + THIRTY_DAYS_MS));
   } else {
     localStorage.removeItem(PLAN_EXPIRY_KEY);
@@ -287,15 +287,35 @@ function setUserPlan(plan: PlanType) {
 }
 
 function getPlanDaysLeft(): number {
-  const expiresAt = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
-  if (!expiresAt || Date.now() > expiresAt) return 0;
-  return Math.max(1, Math.ceil((expiresAt - Date.now()) / (24 * 60 * 60 * 1000)));
+  const plan = getUserPlan();
+  if (plan === 'free') return 0;
+
+  const exp = Number(localStorage.getItem(PLAN_EXPIRY_KEY) || 0);
+  if (!exp) return 0;
+
+  return Math.max(0, Math.ceil((exp - Date.now()) / (24 * 60 * 60 * 1000)));
 }
 
-// One-time ad credits per model (1 credit = 1 answer view; resets when Compare is clicked again)
+function getTokenBoosters(): number {
+  return Math.max(0, Number(localStorage.getItem(TOKEN_BOOSTER_KEY) || 0));
+}
+
+function addTokenBoosters(count = 25) {
+  localStorage.setItem(TOKEN_BOOSTER_KEY, String(getTokenBoosters() + count));
+}
+
+function getImageBoosters(): number {
+  return Math.max(0, Number(localStorage.getItem(IMG_BOOSTER_KEY) || 0));
+}
+
+function addImageBoosters(count = 10) {
+  localStorage.setItem(IMG_BOOSTER_KEY, String(getImageBoosters() + count));
+}
+
 function getOneTimeAdCredits(): Record<string, number> {
   try {
-    return JSON.parse(localStorage.getItem(AD_UNLOCK_KEY) || '{}');
+    const parsed = JSON.parse(localStorage.getItem(AD_UNLOCK_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     return {};
   }
@@ -303,18 +323,19 @@ function getOneTimeAdCredits(): Record<string, number> {
 
 function unlockModelViaAd(modelId: string) {
   const credits = getOneTimeAdCredits();
-  credits[modelId] = 1; // Grants 1 single answer view
+  credits[modelId] = Math.max(0, Number(credits[modelId]) || 0) + 1;
   localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(credits));
 }
 
-function consumeOneTimeAdCredit(modelId: string): boolean {
+function consumeOneTimeAdCredit(modelId: string) {
   const credits = getOneTimeAdCredits();
-  if ((credits[modelId] || 0) > 0) {
-    delete credits[modelId]; // Consumed immediately after viewing this 1 answer!
-    localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(credits));
-    return true;
+  const remaining = Math.max(0, (Number(credits[modelId]) || 0) - 1);
+  if (remaining > 0) {
+    credits[modelId] = remaining;
+  } else {
+    delete credits[modelId];
   }
-  return false;
+  localStorage.setItem(AD_UNLOCK_KEY, JSON.stringify(credits));
 }
 
 function getModelAccess(
@@ -324,21 +345,33 @@ function getModelAccess(
   const rank = indexZeroBased + 1;
   const plan = getUserPlan();
   const hasOneTimeAd = (getOneTimeAdCredits()[modelId] || 0) > 0;
+  const hasTokenBooster = getTokenBoosters() > 0;
 
   if (rank <= 5) {
     return { unlocked: true, viaOneTimeAd: false, tierLabel: 'FREE', requiredPlan: 'free' };
   }
   if (rank <= 15) {
-    if (plan === 'pro49' || plan === 'super99') {
-      return { unlocked: true, viaOneTimeAd: false, tierLabel: '₹49 Pro', requiredPlan: 'pro49' };
+    if (plan === 'pro299' || plan === 'super499') {
+      return { unlocked: true, viaOneTimeAd: false, tierLabel: '₹299 Pro', requiredPlan: 'pro299' };
     }
-    return { unlocked: hasOneTimeAd, viaOneTimeAd: hasOneTimeAd, tierLabel: '₹49 Pro', requiredPlan: 'pro49' };
+    return {
+      unlocked: hasOneTimeAd || hasTokenBooster,
+      viaOneTimeAd: hasOneTimeAd,
+      tierLabel: '₹299 Pro',
+      requiredPlan: 'pro299'
+    };
   }
-  if (plan === 'super99') {
-    return { unlocked: true, viaOneTimeAd: false, tierLabel: '₹99 Super', requiredPlan: 'super99' };
+  if (plan === 'super499') {
+    return { unlocked: true, viaOneTimeAd: false, tierLabel: '₹499 Super', requiredPlan: 'super499' };
   }
-  return { unlocked: hasOneTimeAd, viaOneTimeAd: hasOneTimeAd, tierLabel: '₹99 Super', requiredPlan: 'super99' };
+  return {
+    unlocked: hasOneTimeAd || hasTokenBooster,
+    viaOneTimeAd: hasOneTimeAd,
+    tierLabel: '₹499 Super',
+    requiredPlan: 'super499'
+  };
 }
+
 
 
 async function querySingleModel(
@@ -660,15 +693,15 @@ function openSubscriptionPopup(modelLabel: string, modelId: string): Promise<'up
     };
     if (proBtn) {
       proBtn.onclick = () => {
-        setUserPlan('pro49');
-        showWarning('CALTHI Pro (₹49) activated! Models 1–15 unlocked.');
+        setUserPlan('pro299');
+        showWarning('CALTHI Pro (₹299) activated! Models 1–15 unlocked.');
         close('upgraded');
       };
     }
     if (superBtn) {
       superBtn.onclick = () => {
-        setUserPlan('super99');
-        showWarning('CALTHI AI Super (₹99) activated! All 25 AIs unlocked.');
+        setUserPlan('super499');
+        showWarning('CALTHI AI Super (₹499) activated! All 25 AIs unlocked.');
         close('upgraded');
       };
     }
@@ -1073,15 +1106,15 @@ function render() {
     const planBadgeBtn = document.createElement('button');
     planBadgeBtn.type = 'button';
     planBadgeBtn.className = 't-btn t-reset';
-   
-      const refreshPlanBadge = () => {
+
+    const refreshPlanBadge = () => {
       const p = getUserPlan();
       const daysLeft = getPlanDaysLeft();
       planBadgeBtn.textContent =
-        p === 'super99'
-          ? `★ ₹99 Super (${daysLeft}d)`
-          : p === 'pro49'
-            ? `★ ₹49 Pro (${daysLeft}d)`
+        p === 'super499'
+          ? `★ ₹499 Super (${daysLeft}d)`
+          : p === 'pro299'
+            ? `★ ₹299 Pro (${daysLeft}d)`
             : '⚡ Upgrade AI';
     };
 
@@ -1846,10 +1879,10 @@ if (shareUserTimelineBtn) {
     bg.addColorStop(1, '#000000');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1080, 1350);
-    ctx.strokeStyle = 'rgba(255, 226, 11, 0.5)';
+    ctx.strokeStyle = 'rgba(129, 117, 24, 0.5)';
     ctx.lineWidth = 4;
     ctx.strokeRect(44, 44, 992, 1262);
-    ctx.fillStyle = '#ffe20b';
+    ctx.fillStyle = '#595111';
     ctx.font = '900 52px system-ui, -apple-system, sans-serif';
     ctx.fillText(mode === 'month' ? 'MONTH-TO-MONTH TIMELINE' : 'YEAR-TO-YEAR TIMELINE', 90, 135);
     ctx.fillStyle = '#cccccc';
@@ -1864,7 +1897,7 @@ if (shareUserTimelineBtn) {
       ctx.moveTo(115, y);
       ctx.lineTo(115, y + 115);
       ctx.stroke();
-      ctx.fillStyle = item.done ? '#86efac' : '#ffe20b';
+      ctx.fillStyle = item.done ? '#86efac' : '#5b5213';
       ctx.beginPath();
       ctx.arc(115, y + 10, 10, 0, Math.PI * 2);
       ctx.fill();
@@ -1877,7 +1910,7 @@ if (shareUserTimelineBtn) {
       y += 135;
     });
 
-    ctx.fillStyle = '#ffe20b';
+    ctx.fillStyle = '#47400c';
     ctx.font = '800 24px system-ui, -apple-system, sans-serif';
     ctx.fillText('Build your timeline free → calthi.review', 90, 1245);
 

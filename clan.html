@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clan Arena — CALTHI™</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+    <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
+    <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
+    <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
+  </div>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <div style="display:flex; gap:8px;">
+        <a href="index.html" class="ext-link">← Home</a>
+        <a href="friend.html" class="ext-link">👥 Friends</a>
+      </div>
+      <button type="button" id="leaveClanBtn" class="t-btn t-reset" style="display:none; width:auto; padding:6px 12px; font-size:0.76rem;">Leave Clan</button>
+    </div>
+
+    <!-- STATE 1: CREATE CLAN / JOIN CLAN BY CODE -->
+    <div id="clanSetupCard" class="guide-card" style="margin-bottom:16px;">
+      <h2 style="color:#ffe20b; font-size:1.15rem; margin:0 0 8px;">⚔️ Clan Hub — Create or Join by Code</h2>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" id="tabJoinClanBtn" class="t-btn" style="flex:1;">🔑 Join by Code</button>
+        <button type="button" id="tabCreateClanBtn" class="t-btn t-reset" style="flex:1;">⚔️ Create Clan</button>
+      </div>
+
+      <div id="joinClanPanel">
+        <p style="font-size:0.82rem; margin:0 0 8px;">
+          Enter the specific <strong>Clan Code</strong> shared by your friend to enter their clan:
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="joinClanCodeIn" type="text" maxlength="24" placeholder="Paste Clan Code (e.g. CLAN-8A4K9P-XYZ)" style="flex:2; min-width:180px; font-family:monospace; text-transform:uppercase;">
+          <button type="button" id="joinClanSubmitBtn" class="t-btn" style="width:auto; padding:6px 14px;">Join Clan →</button>
+        </div>
+      </div>
+
+      <div id="createClanPanel" style="display:none;">
+        <p style="font-size:0.82rem; margin:0 0 8px;">
+          Name your clan—CALTHI™ generates a unique <strong>Clan Code</strong> you can copy and share with friends:
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="newClanNameIn" type="text" maxlength="26" placeholder="Clan Name (e.g. Night Owls, JEE Squad)" style="flex:2; min-width:180px;">
+          <button type="button" id="createClanSubmitBtn" class="t-btn" style="width:auto; padding:6px 14px;">Create &amp; Get Code →</button>
+        </div>
+      </div>
+
+      <p id="clanActionStatus" class="slide-hint" style="margin-top:8px;"></p>
+    </div>
+
+    <!-- STATE 2: LIVE CLAN ARENA (SHOWS WHEN IN A CLAN) -->
+    <div id="clanLiveCard" class="guide-card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <h2 id="activeClanTitle" style="color:#ffe20b; font-size:1.15rem; margin:0;">⚔️ CLAN ARENA</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="clanTotalMins" style="font-weight:800; font-size:0.82rem; color:#ffe20b;">Clan Total: 0m</span>
+          <span id="clanWsStatus" style="font-size:0.74rem; font-weight:800; color:#86efac;">● LIVE</span>
+        </div>
+      </div>
+
+      <!-- Specific Shareable Clan Code Bar -->
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:rgba(255,226,11,0.08); border:1px solid rgba(255,226,11,0.35); border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+        <span style="font-size:0.78rem; opacity:0.85;">Clan Invite Code:</span>
+        <strong id="activeClanCodeText" style="font-family:monospace; color:#ffe20b; font-size:0.9rem; flex:1;">CLAN-XXXXXX-XYZ</strong>
+        <button type="button" id="copyClanCodeBtn" class="t-btn" style="width:auto; padding:4px 10px; font-size:0.74rem;">Copy Code</button>
+      </div>
+
+      <div id="clanFriendsChips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+
+      <div class="compare-table-wrap" style="margin-bottom:12px;">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Member</th>
+              <th>Status</th>
+              <th>Focus</th>
+              <th>Done</th>
+            </tr>
+          </thead>
+          <tbody id="clanMembersBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 6-Game Clan Arcade -->
+      <div style="border:1px solid #333; border-radius:8px; padding:10px; margin-bottom:12px; background:rgba(255,226,11,0.04);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <strong style="color:#ffe20b; font-size:0.88rem;">🎮 Clan Break Games (6 Games)</strong>
+          <span id="myGamePtsBadge" style="font-size:0.76rem; color:#86efac; font-weight:800;">My Game Pts: 0</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <button type="button" class="t-btn game-tab-btn" data-game="ttt" style="width:auto; padding:5px 9px; font-size:0.74rem;">❌⭕ Tic-Tac-Toe</button>
+          <button type="button" class="t-btn t-reset game-tab-btn" data-game="sudoku" style="width:auto; padding:5px 9px; font-size:0.74rem;">🔢 Sudoku</button>
+          <button type="button" class="t-btn t-reset game-tab-btn" data-game="chess" style="width:auto; padding:5px 9px; font-size:0.74rem;">♟️ Mini Chess</button>
+          <button type="button" class="t-btn t-reset game-tab-btn" data-game="carrom" style="width:auto; padding:5px 9px; font-size:0.74rem;">🎯 Carrom (4P)</button>
+          <button type="button" class="t-btn t-reset game-tab-btn" data-game="memory" style="width:auto; padding:5px 9px; font-size:0.74rem;">🧠 Memory Flip</button>
+          <button type="button" class="t-btn t-reset game-tab-btn" data-game="math" style="width:auto; padding:5px 9px; font-size:0.74rem;">⚡ Math Sprint</button>
+        </div>
+        <div id="clanGameStage" style="min-height:160px;"></div>
+      </div>
+
+      <!-- Live Clan Chat & Random Emoji Blaster -->
+      <div id="clanChatFeed" style="max-height:130px; overflow-y:auto; border:1px solid #333; border-radius:8px; padding:8px; margin-bottom:8px; font-size:0.8rem; background:rgba(0,0,0,0.35);"></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input id="clanChatInput" type="text" maxlength="140" placeholder="Send live message or emoji..." style="flex:2; min-width:150px;">
+        <button type="button" id="clanSendBtn" class="t-btn" style="width:auto; padding:6px 12px;">Send</button>
+        <button type="button" id="clanCheerBtn" class="t-btn note-btn" style="width:auto; padding:6px 10px;">🔥 Cheer</button>
+        <button type="button" id="clanRandEmojiBtn" class="t-btn note-btn" style="width:auto; padding:6px 10px;">🎲 Emoji</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module" src="/src/clanPage.ts"></script>
+</body>
+</html>

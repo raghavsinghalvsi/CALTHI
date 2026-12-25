@@ -5,11 +5,14 @@ const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
 const STORAGE_KEY = 'calthi_v2';
 const ALIAS_KEY = 'calthi_alias';
 const PASS_KEY = 'calthi_alias_pass';
+const REGION_KEY = 'calthi_user_region';
 
 let latestBoard: any[] = [];
+
 function getLocalStats() {
   const name = (localStorage.getItem(ALIAS_KEY) || '').trim();
   const password = (localStorage.getItem(PASS_KEY) || '').trim();
+  const region = (localStorage.getItem(REGION_KEY) || 'India').trim();
 
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -23,9 +26,9 @@ function getLocalStats() {
         if (t.done) doneTasks++;
       }
     }
-    return { name, password, mins: Math.round(totalSec / 60), tasks: doneTasks };
+    return { name, password, region, mins: Math.round(totalSec / 60), tasks: doneTasks };
   } catch {
-    return { name, password, mins: 0, tasks: 0 };
+    return { name, password, region, mins: 0, tasks: 0 };
   }
 }
 
@@ -35,6 +38,41 @@ function formatMins(mins: number): string {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
+function getFilteredBoard(): any[] {
+  const scopeSelect = document.getElementById('lbScopeSelect') as HTMLSelectElement | null;
+  const scope = scopeSelect?.value || 'global';
+  if (scope === 'global') return latestBoard;
+  return latestBoard.filter(u => (u.region || 'India').toLowerCase() === scope.toLowerCase());
+}
+
+function renderTable() {
+  const tbody = document.getElementById('lbBody');
+  if (!tbody) return;
+
+  const myStats = getLocalStats();
+  const board = getFilteredBoard();
+
+  if (board.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="4" style="color:#aaa; padding:16px;">No ranked users in this view yet — claim your Nickname + Password in Menu → Account!</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = board
+    .map((u, i) => {
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+      const isMe = myStats.name && u.name.toLowerCase() === myStats.name.toLowerCase();
+      const regionTag = u.region ? ` <small style="opacity:0.65;">(${u.region})</small>` : '';
+      return `<tr class="${isMe ? 'col-super' : ''}">
+        <td><strong>${medal}</strong></td>
+        <td>${u.name}${regionTag}${isMe ? ' <small style="color:#ffe20b;">(You)</small>' : ''}</td>
+        <td><strong>${formatMins(u.mins)}</strong></td>
+        <td>${u.tasks}</td>
+      </tr>`;
+    })
+    .join('');
+}
+
 async function generateAndShareRankCard() {
   const myStats = getLocalStats();
   if (!myStats.name) {
@@ -42,12 +80,16 @@ async function generateAndShareRankCard() {
     return;
   }
 
-  const rankIdx = latestBoard.findIndex(u => u.name.toLowerCase() === myStats.name.toLowerCase());
-  const rankNum = rankIdx >= 0 ? rankIdx + 1 : latestBoard.length + 1;
-  const entry = rankIdx >= 0 ? latestBoard[rankIdx] : myStats;
-  const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : '🏆';
+  const scopeSelect = document.getElementById('lbScopeSelect') as HTMLSelectElement | null;
+  const scopeLabel = scopeSelect?.value === 'India' ? 'INDIA REGION RANK' : 'GLOBAL RANK';
+  const board = getFilteredBoard();
 
-  // Unique deterministic seed from user + rank + stats so every card's rings are distinct
+  const rankIdx = board.findIndex(u => u.name.toLowerCase() === myStats.name.toLowerCase());
+  const rankNum = rankIdx >= 0 ? rankIdx + 1 : board.length + 1;
+  const entry = rankIdx >= 0 ? board[rankIdx] : myStats;
+  const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : '🏆';
+  const streak = getCurrentStreak();
+
   const seedStr = `${entry.name}-${rankNum}-${entry.mins}-${entry.tasks}`;
   let hash = 0;
   for (let i = 0; i < seedStr.length; i++) {
@@ -60,7 +102,7 @@ async function generateAndShareRankCard() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // 1. Deep Obsidian & Gold Backdrop
+  // 1. Obsidian & Gold Backdrop
   const bg = ctx.createRadialGradient(540, 380, 60, 540, 675, 980);
   bg.addColorStop(0, '#292107');
   bg.addColorStop(0.55, '#0b0b0b');
@@ -68,7 +110,7 @@ async function generateAndShareRankCard() {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1080, 1350);
 
-  // 2. Unique Seeded Orbital Rings
+  // 2. Seeded Orbital Rings
   ctx.save();
   ctx.translate(540, 540);
   for (let r = 0; r < 5; r++) {
@@ -96,22 +138,26 @@ async function generateAndShareRankCard() {
 
   ctx.fillStyle = '#a3a3a3';
   ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText('LIVE FOCUS LEADERBOARD • VERIFIED RANK', 90, 175);
+  ctx.fillText(`LIVE LEADERBOARD • ${scopeLabel}`, 90, 175);
 
-  // 5. Center Podium & Rank Display
+  // 5. Center Rank & Streak
   ctx.textAlign = 'center';
   ctx.font = '96px system-ui, -apple-system, sans-serif';
-  ctx.fillText(medal, 540, 340);
+  ctx.fillText(medal, 540, 330);
 
   ctx.fillStyle = '#ffe20b';
   ctx.font = '900 132px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`#${rankNum}`, 540, 485);
+  ctx.fillText(`#${rankNum}`, 540, 475);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 48px system-ui, -apple-system, sans-serif';
-  ctx.fillText(entry.name, 540, 560);
+  ctx.font = '800 46px system-ui, -apple-system, sans-serif';
+  ctx.fillText(entry.name, 540, 548);
 
-  // 6. 3-Step Visual Podium Graphic
+  ctx.fillStyle = '#ffe20b';
+  ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`🔥 ${streak}-Day Streak`, 540, 592);
+
+  // 6. 3-Step Visual Podium
   const drawPodiumStep = (px: number, py: number, pw: number, ph: number, label: string, active: boolean) => {
     ctx.fillStyle = active ? 'rgba(255, 226, 11, 0.24)' : 'rgba(255, 255, 255, 0.06)';
     ctx.fillRect(px, py, pw, ph);
@@ -153,13 +199,13 @@ async function generateAndShareRankCard() {
   // 8. Footer CTA
   ctx.fillStyle = '#ffffff';
   ctx.font = '600 26px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Can you beat my focus streak on CALTHI™?', 90, 1115);
+  ctx.fillText('Can you beat my focus rank on CALTHI™?', 90, 1115);
 
   ctx.fillStyle = '#ffe20b';
   ctx.font = '800 24px system-ui, -apple-system, sans-serif';
   ctx.fillText('Join the Live Leaderboard → calthi.review', 90, 1235);
 
-  const shareText = `I'm ranked #${rankNum} ${medal} on the CALTHI™ Live Leaderboard with ${formatMins(entry.mins)} of focus time & ${entry.tasks} tasks completed! Join at https://calthi.review`;
+  const shareText = `I'm ranked #${rankNum} ${medal} (${scopeLabel}) on CALTHI™ with ${formatMins(entry.mins)} focus time & a ${streak}-day streak 🔥! Join at https://calthi.review`;
 
   canvas.toBlob(async blob => {
     if (!blob) return;
@@ -167,11 +213,7 @@ async function generateAndShareRankCard() {
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({
-          title: `CALTHI™ Rank #${rankNum}`,
-          text: shareText,
-          files: [file]
-        });
+        await navigator.share({ title: `CALTHI™ Rank #${rankNum}`, text: shareText, files: [file] });
         return;
       } catch {}
     }
@@ -190,9 +232,7 @@ async function generateAndShareRankCard() {
 }
 
 async function syncAndRenderLeaderboard() {
-  const tbody = document.getElementById('lbBody');
   const pulse = document.getElementById('livePulse');
-  if (!tbody) return;
 
   try {
     const myStats = getLocalStats();
@@ -210,27 +250,8 @@ async function syncAndRenderLeaderboard() {
     );
 
     const data = await res.json();
-    const board: any[] = data.board || [];
-    latestBoard = board;
-
-    if (board.length === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="4" style="color:#aaa; padding:16px;">No verified users yet — claim your Nickname + Password in Menu → Account!</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = board
-      .map((u, i) => {
-        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-        const isMe = myStats.name && u.name.toLowerCase() === myStats.name.toLowerCase();
-        return `<tr class="${isMe ? 'col-super' : ''}">
-          <td><strong>${medal}</strong></td>
-          <td>${u.name}${isMe ? ' <small style="color:#ffe20b;">(You)</small>' : ''}</td>
-          <td><strong>${formatMins(u.mins)}</strong></td>
-          <td>${u.tasks}</td>
-        </tr>`;
-      })
-      .join('');
+    latestBoard = data.board || [];
+    renderTable();
 
     if (pulse) {
       pulse.textContent =
@@ -241,10 +262,11 @@ async function syncAndRenderLeaderboard() {
   }
 }
 
+const scopeSelect = document.getElementById('lbScopeSelect');
+if (scopeSelect) scopeSelect.onchange = () => renderTable();
+
 const shareRankBtn = document.getElementById('shareRankBtn');
-if (shareRankBtn) {
-  shareRankBtn.onclick = () => generateAndShareRankCard();
-}
+if (shareRankBtn) shareRankBtn.onclick = () => generateAndShareRankCard();
 
 syncAndRenderLeaderboard();
 setInterval(syncAndRenderLeaderboard, 15000);

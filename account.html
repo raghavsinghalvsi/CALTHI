@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Account — CALTHI</title>
+  <title>Account &amp; User Code — CALTHI™</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -14,160 +14,227 @@
     <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
   </div>
 
-
   <div class="app">
     <div class="header">
       <h1 class="name">CALTHI</h1>
       <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
     </div>
 
-    <a href="index.html" class="ext-link" style="margin-bottom: 16px; display: inline-block;">← Back to Home</a>
+    <a href="index.html" class="ext-link" style="margin-bottom: 14px; display: inline-block;">← Back to Home</a>
 
-    <h2 style="color: #443e0f; font-size: 1.2rem; margin: 0 0 8px;">Nickname &amp; Leaderboard Login</h2>
+    <h2 style="color: #ffe20b; font-size: 1.2rem; margin: 0 0 6px;">Account &amp; Leaderboard Identity</h2>
     <p class="slide-text" style="margin-bottom: 14px;">
-      Claim a new nickname with a password, or enter your existing nickname + password to access your rank on any device.
+      Claim a password-protected nickname (encrypted with SHA-256) to lock your rank and generate your permanent <strong>Unique User Code</strong>.
     </p>
 
-    <div class="guide-card">
-      <label for="aliasInput" style="display:block; color:#443e0f; font-size:0.82rem; font-weight:700; margin-bottom:6px;">
-        Nickname (Max 22 characters)
-      </label>
-      <input id="aliasInput" type="text" maxlength="22" placeholder="e.g. Raghav_14">
+    <!-- 1. Claim / Login Nickname + Password + Region -->
+    <div class="guide-card" style="margin-bottom: 14px;">
+      <label for="aliasInput" style="display:block; font-size:0.8rem; margin-bottom:4px;">Your Nickname</label>
+      <input id="aliasInput" type="text" maxlength="22" placeholder="Enter your unique nickname..." style="margin-bottom: 8px;">
 
-      <label for="aliasPassInput" style="display:block; color:#443e0f; font-size:0.82rem; font-weight:700; margin:12px 0 6px;">
-        Password (Protects your nickname)
-      </label>
-      <input id="aliasPassInput" type="password" placeholder="Min 4 characters">
+      <label for="aliasPassInput" style="display:block; font-size:0.8rem; margin-bottom:4px;">Account Password (4+ characters)</label>
+      <input id="aliasPassInput" type="password" maxlength="40" placeholder="Set or enter your password..." style="margin-bottom: 8px;">
 
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button type="button" id="saveAliasBtn">Claim / Login Nickname</button>
-        <button type="button" id="logoutAliasBtn" class="t-reset" style="width:auto; padding:0 14px;">Logout</button>
+      <label for="regionSelect" style="display:block; font-size:0.8rem; margin-bottom:4px;">Home Region (for Regional Leaderboard)</label>
+      <select id="regionSelect" style="margin-bottom: 10px;">
+        <option value="India">🇮🇳 India</option>
+        <option value="Global">🌍 Global / Other</option>
+      </select>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="saveAliasBtn" style="flex: 2; min-width: 150px;">Save &amp; Sync Account</button>
+        <button type="button" id="clearAliasBtn" class="t-btn t-reset" style="flex: 1; min-width: 100px;">Log Out</button>
       </div>
+      <p id="aliasStatus" class="slide-hint" style="margin-top: 8px;"></p>
+    </div>
 
-      <p id="aliasStatus" class="slide-hint" style="margin-top:10px; font-size:0.82rem;"></p>
+    <!-- 2. Live Unique User Code (CAL-XXXXXX-XXXXXXxyz) -->
+    <div class="guide-card" style="margin-bottom: 14px;">
+      <h3 style="margin: 0 0 6px;">🆔 Your Unique User Code</h3>
+      <p style="font-size: 0.82rem; margin: 0 0 8px;">
+        Generated uniquely from your Nickname &amp; Password. Share this <strong>User Code</strong> with friends so they can add you on <strong>Friends</strong>!
+      </p>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <input id="myUserCodeOut" type="text" readonly value="Enter Nickname + 4-char Password above" style="flex: 1; font-family: monospace; font-weight: 800; color: #ffe20b;">
+        <button type="button" id="copyUserCodeBtn" class="t-btn" style="width: auto; padding: 6px 12px;">Copy User Code</button>
+      </div>
+    </div>
+
+    <!-- 3. Task Delete Warning Preference -->
+    <div class="guide-card" style="margin-bottom: 14px;">
+      <h3 style="margin: 0 0 6px;">Safety Preferences</h3>
+      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem;">
+        <input id="skipDelWarnChk" type="checkbox">
+        <span>Skip confirmation popup when deleting tasks ("Don't remind me again")</span>
+      </label>
+    </div>
+
+    <!-- 4. Deleted Task History (Trash with 1-Tap Restore) -->
+    <div class="guide-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h3 style="margin: 0;">🗑️ Deleted Task History</h3>
+        <button type="button" id="clearTrashBtn" class="t-btn t-reset" style="width: auto; padding: 5px 10px; font-size: 0.75rem;">
+          Empty Trash
+        </button>
+      </div>
+      <p style="margin: 0 0 10px; font-size: 0.82rem;">
+        Recover recently deleted tasks along with their notes, timers, links, and attached files.
+      </p>
+      <div id="trashList" class="guide-list">
+        <div class="empty">No deleted tasks in history.</div>
+      </div>
     </div>
   </div>
-
+   <!-- ======================================================================
+       PART 2 OF 2: LIVE USER CODE GENERATOR, ACCOUNT SYNC & TRASH RESTORE
+       ====================================================================== -->
   <script type="module" src="/src/Theme.ts"></script>
   <script type="module">
-    const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
+    const WORKER_BASE = 'https://' + 'YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev';
+    const STORAGE_KEY = 'calthi_v2';
     const ALIAS_KEY = 'calthi_alias';
     const PASS_KEY = 'calthi_alias_pass';
+    const REGION_KEY = 'calthi_user_region';
+    const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
+    const DEL_HISTORY_KEY = 'calthi_deleted_history';
 
     const aliasInput = document.getElementById('aliasInput');
     const aliasPassInput = document.getElementById('aliasPassInput');
+    const regionSelect = document.getElementById('regionSelect');
     const saveAliasBtn = document.getElementById('saveAliasBtn');
-    const logoutAliasBtn = document.getElementById('logoutAliasBtn');
+    const clearAliasBtn = document.getElementById('clearAliasBtn');
     const aliasStatus = document.getElementById('aliasStatus');
+    const codeBox = document.getElementById('myUserCodeOut');
+    const copyCodeBtn = document.getElementById('copyUserCodeBtn');
 
     aliasInput.value = localStorage.getItem(ALIAS_KEY) || '';
     aliasPassInput.value = localStorage.getItem(PASS_KEY) || '';
+    regionSelect.value = localStorage.getItem(REGION_KEY) || 'India';
 
-    if (aliasInput.value && aliasPassInput.value) {
-      aliasStatus.style.color = '#86efac';
-      aliasStatus.textContent = 'Currently logged in as "' + aliasInput.value + '".';
+    async function computeUserCode(nick, pass) {
+      if (!nick || pass.length < 4) return '';
+      const buf = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode('cal_id::' + nick.toLowerCase() + '::' + pass)
+      );
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789@#$%&*';
+      const bytes = new Uint8Array(buf);
+      let mid = '';
+      for (let i = 0; i < 12; i++) mid += chars[bytes[i] % chars.length];
+      return `CAL-${mid.slice(0, 6)}-${mid.slice(6, 12)}xyz`;
+    }
+
+    async function refreshUserCodeBox() {
+      const nick = aliasInput.value.trim();
+      const pass = aliasPassInput.value.trim();
+      const code = await computeUserCode(nick, pass);
+      codeBox.value = code || 'Enter Nickname + 4-char Password above';
+    }
+
+    aliasInput.addEventListener('input', refreshUserCodeBox);
+    aliasPassInput.addEventListener('input', refreshUserCodeBox);
+
+    copyCodeBtn.onclick = async () => {
+      const val = codeBox.value;
+      if (!val.startsWith('CAL-')) {
+        alert('Enter your Nickname and a 4+ character Password first!');
+        return;
+      }
+      await navigator.clipboard.writeText(val);
+      alert('Copied your Unique User Code: ' + val);
+    };
+
+    function getLocalStudyTotals() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        const days = raw.days || {};
+        let totalSec = 0;
+        let tasks = 0;
+        for (const d of Object.keys(days)) {
+          for (const t of days[d] || []) {
+            totalSec += Math.max(0, (Number(t.totalSec) || 0) - (Number(t.remSec) || 0));
+            if (t.done) tasks++;
+          }
+        }
+        return { mins: Math.round(totalSec / 60), tasks };
+      } catch {
+        return { mins: 0, tasks: 0 };
+      }
     }
 
     saveAliasBtn.onclick = async () => {
       const name = aliasInput.value.trim();
       const password = aliasPassInput.value.trim();
+      const region = regionSelect.value || 'India';
 
       if (!name || password.length < 4) {
         aliasStatus.style.color = '#ff580b';
-        aliasStatus.textContent = 'Enter a nickname and at least a 4-character password.';
+        aliasStatus.textContent = 'Please enter a Nickname and at least a 4-character Password.';
         return;
       }
 
       saveAliasBtn.disabled = true;
-      saveAliasBtn.textContent = 'Checking...';
+      saveAliasBtn.textContent = 'Syncing...';
 
       try {
+        const { mins, tasks } = getLocalStudyTotals();
         const res = await fetch(WORKER_BASE + '/leaderboard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, password, mins: 0, tasks: 0 })
+          body: JSON.stringify({ name, password, region, mins, tasks })
         });
         const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || 'Account verification failed');
 
-        if (!res.ok) {
-          aliasStatus.style.color = '#ff580b';
-          aliasStatus.textContent = data?.error?.message || 'Wrong password for this nickname!';
-        } else {
-          localStorage.setItem(ALIAS_KEY, name);
-          localStorage.setItem(PASS_KEY, password);
-          aliasStatus.style.color = '#86efac';
-          aliasStatus.textContent = 'Success! Logged in as "' + name + '". Your focus time will now sync to the Leaderboard.';
-        }
-      } catch {
+        localStorage.setItem(ALIAS_KEY, name);
+        localStorage.setItem(PASS_KEY, password);
+        localStorage.setItem(REGION_KEY, region);
+        await refreshUserCodeBox();
+
+        aliasStatus.style.color = '#86efac';
+        aliasStatus.textContent = 'Account synced & User Code registered! Friends can now find you.';
+      } catch (err) {
         aliasStatus.style.color = '#ff580b';
-        aliasStatus.textContent = 'Could not reach server — check your Worker URL.';
+        aliasStatus.textContent = err.message || 'Could not sync right now.';
       } finally {
         saveAliasBtn.disabled = false;
-        saveAliasBtn.textContent = 'Login / sign in Nickname';
+        saveAliasBtn.textContent = 'Save & Sync Account';
       }
     };
 
-    logoutAliasBtn.onclick = () => {
+    clearAliasBtn.onclick = () => {
       localStorage.removeItem(ALIAS_KEY);
       localStorage.removeItem(PASS_KEY);
       aliasInput.value = '';
       aliasPassInput.value = '';
-      aliasStatus.style.color = '#aaa';
+      refreshUserCodeBox();
+      aliasStatus.style.color = '#ccc';
       aliasStatus.textContent = 'Logged out on this device.';
     };
-        const SKIP_DEL_WARN_KEY = 'calthi_skip_del_warn';
-    const delPrefText = document.getElementById('delPrefText');
-    const toggleDelWarnBtn = document.getElementById('toggleDelWarnBtn');
 
-    function refreshDelPrefUI() {
-      const isSkipped = localStorage.getItem(SKIP_DEL_WARN_KEY) === '1';
-      if (delPrefText) {
-        delPrefText.textContent = isSkipped
-          ? 'Currently OFF — tasks delete immediately without asking.'
-          : 'Currently ON — CALTHI asks for confirmation before deleting a task.';
-      }
-      if (toggleDelWarnBtn) {
-        toggleDelWarnBtn.textContent = isSkipped ? 'Turn Delete Warning Back ON' : 'Turn Delete Warning OFF';
-      }
-    }
+    // Delete Warning Checkbox
+    const skipDelChk = document.getElementById('skipDelWarnChk');
+    skipDelChk.checked = localStorage.getItem(SKIP_DEL_WARN_KEY) === '1';
+    skipDelChk.onchange = () => {
+      localStorage.setItem(SKIP_DEL_WARN_KEY, skipDelChk.checked ? '1' : '0');
+    };
 
-    if (toggleDelWarnBtn) {
-      toggleDelWarnBtn.onclick = () => {
-        const isSkipped = localStorage.getItem(SKIP_DEL_WARN_KEY) === '1';
-        if (isSkipped) {
-          localStorage.removeItem(SKIP_DEL_WARN_KEY);
-        } else {
-          localStorage.setItem(SKIP_DEL_WARN_KEY, '1');
-        }
-        refreshDelPrefUI();
-      };
-    }
-
-    refreshDelPrefUI();
-    const STORAGE_KEY = 'calthi_v2';
-    const DEL_HISTORY_KEY = 'calthi_deleted_history';
+    // Deleted Task History (Trash)
     const trashList = document.getElementById('trashList');
     const clearTrashBtn = document.getElementById('clearTrashBtn');
 
     function renderTrashHistory() {
-      if (!trashList) return;
       let list = [];
-      try {
-        list = JSON.parse(localStorage.getItem(DEL_HISTORY_KEY) || '[]');
-      } catch {}
-
+      try { list = JSON.parse(localStorage.getItem(DEL_HISTORY_KEY) || '[]'); } catch {}
       if (list.length === 0) {
         trashList.innerHTML = '<div class="empty">No deleted tasks in history.</div>';
         return;
       }
-
       trashList.innerHTML = '';
       list.forEach((entry, idx) => {
         const card = document.createElement('div');
         card.style.cssText = 'border:1px solid #333; border-radius:8px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;';
-
-        const info = document.createElement('div');
-        info.innerHTML = `<strong>${entry.task.name}</strong><br><small style="opacity:0.7;">Date: ${entry.originalDate} • Deleted: ${entry.deletedAt}</small>`;
+        card.innerHTML = `<div><strong>${entry.task.name}</strong><br><small style="opacity:0.7;">Date: ${entry.originalDate} • Deleted: ${entry.deletedAt}</small></div>`;
 
         const btns = document.createElement('div');
         btns.style.cssText = 'display:flex; gap:6px;';
@@ -201,43 +268,18 @@
         };
 
         btns.append(restoreBtn, permDelBtn);
-        card.append(info, btns);
+        card.appendChild(btns);
         trashList.appendChild(card);
       });
     }
 
-    if (clearTrashBtn) {
-      clearTrashBtn.onclick = () => {
-        localStorage.removeItem(DEL_HISTORY_KEY);
-        renderTrashHistory();
-      };
-    }
+    clearTrashBtn.onclick = () => {
+      localStorage.removeItem(DEL_HISTORY_KEY);
+      renderTrashHistory();
+    };
 
+    refreshUserCodeBox();
     renderTrashHistory();
-
   </script>
-      <div class="guide-card" style="margin-top: 14px;">
-      <h3 style="margin: 0 0 6px;">Task Delete Warning</h3>
-      <p id="delPrefText" style="margin-bottom: 10px;">Checking current setting...</p>
-      <button type="button" id="toggleDelWarnBtn" class="t-btn" style="width: auto; padding: 8px 14px;">
-        Reset Delete Warning
-      </button>
-    </div>
-        <div class="guide-card" style="margin-top: 14px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin: 0;">🗑️ Deleted Task History</h3>
-        <button type="button" id="clearTrashBtn" class="t-btn t-reset" style="width:auto; padding:5px 10px; font-size:0.75rem;">
-          Empty Trash
-        </button>
-      </div>
-      <p style="margin: 0 0 10px; font-size: 0.82rem;">
-        Recover recently deleted tasks along with their notes, timers, and attached files.
-      </p>
-      <div id="trashList" class="guide-list">
-        <div class="empty">No deleted tasks yet.</div>
-      </div>
-    </div>
-
-
 </body>
 </html>

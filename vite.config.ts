@@ -10,6 +10,9 @@ export default defineConfig({
         plans: 'plans.html',
         account: 'account.html',
         user: 'user.html',
+        friend: 'friend.html',
+clan: 'clan.html',
+review: 'review.html',
         aboutus: 'aboutus.html',
         downloadapp: 'downloadapp.html'
       }
