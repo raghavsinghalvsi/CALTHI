@@ -59,6 +59,29 @@ function recordDeletedTask(task: TaskItem, originalDate: string) {
     localStorage.setItem(DEL_HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
   } catch {}
 }
+function formatRichNotes(rawText: string): string {
+  // 1. Escape raw HTML first so user notes stay 100% XSS-safe
+  let html = (rawText || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  // 2. Apply custom markdown rules:
+  // **text** -> Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // _text_ -> Italic
+  html = html.replace(/(^|[^a-zA-Z0-9_])_(.+?)_(?=[^a-zA-Z0-9_]|$)/g, '$1<em>$2</em>');
+  // ~~text~~ -> Strikethrough
+  html = html.replace(/~~(.+?)~~/g, '<s>$1</s>');
+  // ##text## -> Gold Highlight
+  html = html.replace(
+    /##(.+?)##/g,
+    '<mark style="background:#ffe20b; color:#000; padding:1px 5px; border-radius:4px; font-weight:700;">$1</mark>'
+  );
+
+  // 3. Preserve line breaks
+  return html.replace(/\n/g, '<br>');
+}
 
 const PLAN_KEY = 'calthi_user_plan';
 const AD_UNLOCK_KEY = 'calthi_ad_unlocked_models';
@@ -1075,8 +1098,18 @@ function render() {
         : notesBox.value.trim()
           ? 'Notes •'
           : 'Notes';
+      notePreview.innerHTML = notesBox.value.trim()
+        ? formatRichNotes(notesBox.value)
+        : '<span style="opacity:0.55;">Tip: Use **bold**, _italic_, ~~strike~~, or ##highlight##</span>';
       save();
     };
+    const notePreview = document.createElement('div');
+    notePreview.style.cssText =
+      'font-size:0.82rem; line-height:1.45; padding:8px 10px; border-radius:8px; border:1px dashed rgba(255,226,11,0.35); background:rgba(255,226,11,0.04); margin-top:6px;';
+    notePreview.innerHTML = item.notes
+      ? formatRichNotes(item.notes)
+      : '<span style="opacity:0.55;">Tip: Use **bold**, _italic_, ~~strike~~, or ##highlight##</span>';
+
 
     const askAiBtn = document.createElement('button');
     askAiBtn.type = 'button';
