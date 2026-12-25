@@ -26,6 +26,19 @@
     <p class="slide-text" style="margin-bottom: 14px;">
       Claim a password-protected nickname (encrypted with SHA-256) to lock your rank and generate your permanent <strong>Unique User Code</strong>.
     </p>
+    <!-- 1-Click GitHub OAuth Connect -->
+    <div class="guide-card" style="margin-bottom: 14px; border-color: rgba(255,226,11,0.45);">
+      <h3 style="margin: 0 0 6px; color:#585010;">🐙 Connect with GitHub (1-Click Sign-In)</h3>
+      <p style="font-size: 0.82rem; margin: 0 0 10px;">
+        Sign in with <strong>1 click via GitHub</strong> to auto-fill your username &amp; User Code—or use a Nickname &amp; Password below.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" id="oauthGithubBtn" class="t-btn" style="background:#ffe20b; color:#000; font-weight:900; width:auto; padding:8px 14px;">
+          🐙 Sign in with GitHub
+        </button>
+        <span id="oauthUserBadge" style="font-size:0.8rem; color:#86efac; font-weight:700;"></span>
+      </div>
+    </div>
 
     <!-- 1. Claim / Login Nickname + Password + Region -->
     <div class="guide-card" style="margin-bottom: 14px;">
@@ -35,11 +48,11 @@
       <label for="aliasPassInput" style="display:block; font-size:0.8rem; margin-bottom:4px;">Account Password (4+ characters)</label>
       <input id="aliasPassInput" type="password" maxlength="40" placeholder="Set or enter your password..." style="margin-bottom: 8px;">
 
-      <label for="regionSelect" style="display:block; font-size:0.8rem; margin-bottom:4px;">Home Region (for Regional Leaderboard)</label>
+          <label for="regionSelect" style="display:block; font-size:0.8rem; margin-bottom:4px;">Country (All 195+ Countries Supported)</label>
       <select id="regionSelect" style="margin-bottom: 10px;">
         <option value="India">🇮🇳 India</option>
-        <option value="Global">🌍 Global / Other</option>
       </select>
+
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" id="saveAliasBtn" style="flex: 2; min-width: 150px;">Save &amp; Sync Account</button>
@@ -85,12 +98,13 @@
       </div>
     </div>
   </div>
-   <!-- ======================================================================
-       PART 2 OF 2: LIVE USER CODE GENERATOR, ACCOUNT SYNC & TRASH RESTORE
-       ====================================================================== -->
+
   <script type="module" src="/src/Theme.ts"></script>
+    <!-- ======================================================================
+       PART 1 OF 3: CONSTANTS, DOM ELEMENTS & LIVE USER CODE GENERATOR
+       ====================================================================== -->
   <script type="module">
-    const WORKER_BASE = 'https://' + 'YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev';
+    const WORKER_BASE = 'https://' + 'calthi.raghavsinghalff1214.workers.dev';
     const STORAGE_KEY = 'calthi_v2';
     const ALIAS_KEY = 'calthi_alias';
     const PASS_KEY = 'calthi_alias_pass';
@@ -109,7 +123,100 @@
 
     aliasInput.value = localStorage.getItem(ALIAS_KEY) || '';
     aliasPassInput.value = localStorage.getItem(PASS_KEY) || '';
-    regionSelect.value = localStorage.getItem(REGION_KEY) || 'India';
+        // Dynamically populate all 195+ UN countries & territories with flags
+    const ISO_CODES = [
+      'AF','AL','DZ','AD','AO','AG','AR','AM','AU','AT','AZ','BS','BH','BD','BB','BY','BE','BZ','BJ','BT',
+      'BO','BA','BW','BR','BN','BG','BF','BI','CV','KH','CM','CA','CF','TD','CL','CN','CO','KM','CG','CD',
+      'CR','CI','HR','CU','CY','CZ','DK','DJ','DM','DO','EC','EG','SV','GQ','ER','EE','SZ','ET','FJ','FI',
+      'FR','GA','GM','GE','DE','GH','GR','GD','GT','GN','GW','GY','HT','HN','HU','IS','IN','ID','IR','IQ',
+      'IE','IL','IT','JM','JP','JO','KZ','KE','KI','KP','KR','KW','KG','LA','LV','LB','LS','LR','LY','LI',
+      'LT','LU','MG','MW','MY','MV','ML','MT','MH','MR','MU','MX','FM','MD','MC','MN','ME','MA','MZ','MM',
+      'NA','NR','NP','NL','NZ','NI','NE','NG','MK','NO','OM','PK','PW','PS','PA','PG','PY','PE','PH','PL',
+      'PT','QA','RO','RU','RW','KN','LC','VC','WS','SM','ST','SA','SN','RS','SC','SL','SG','SK','SI','SB',
+      'SO','ZA','SS','ES','LK','SD','SR','SE','CH','SY','TW','TJ','TZ','TH','TL','TG','TO','TT','TN','TR',
+      'TM','TV','UG','UA','AE','GB','US','UY','UZ','VU','VA','VE','VN','YE','ZM','ZW'
+    ];
+
+    const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+    const codeToFlag = code =>
+      code.replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+
+    const allCountries = ISO_CODES.map(code => ({
+      code,
+      name: regionNames.of(code) || code,
+      flag: codeToFlag(code)
+    })).sort((a, b) => a.name.localeCompare(b.name));
+
+    regionSelect.innerHTML = allCountries
+      .map(c => `<option value="${c.name}">${c.flag} ${c.name}</option>`)
+      .join('');
+       // Auto-detect visitor's home country from browser timezone on first visit
+    function detectCountryFromTimezone() {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const tzMap = {
+        'Asia/Kolkata': 'India',
+        'Asia/Calcutta': 'India',
+        'America/New_York': 'United States',
+        'America/Chicago': 'United States',
+        'America/Denver': 'United States',
+        'America/Los_Angeles': 'United States',
+        'America/Phoenix': 'United States',
+        'Europe/London': 'United Kingdom',
+        'America/Toronto': 'Canada',
+        'America/Vancouver': 'Canada',
+        'Australia/Sydney': 'Australia',
+        'Australia/Melbourne': 'Australia',
+        'Europe/Berlin': 'Germany',
+        'Europe/Paris': 'France',
+        'Asia/Tokyo': 'Japan',
+        'Asia/Seoul': 'South Korea',
+        'Asia/Singapore': 'Singapore',
+        'Asia/Dubai': 'United Arab Emirates',
+        'America/Sao_Paulo': 'Brazil',
+        'Asia/Jakarta': 'Indonesia',
+        'Africa/Lagos': 'Nigeria',
+        'Africa/Johannesburg': 'South Africa',
+        'Europe/Moscow': 'Russia',
+        'Europe/Amsterdam': 'Netherlands',
+        'Europe/Stockholm': 'Sweden',
+        'Europe/Zurich': 'Switzerland',
+        'Europe/Madrid': 'Spain',
+        'Europe/Rome': 'Italy',
+        'America/Mexico_City': 'Mexico',
+        'Asia/Manila': 'Philippines',
+        'Asia/Ho_Chi_Minh': 'Vietnam',
+        'Asia/Dhaka': 'Bangladesh',
+        'Asia/Kathmandu': 'Nepal',
+        'Asia/Colombo': 'Sri Lanka',
+        'Asia/Karachi': 'Pakistan',
+        'Asia/Riyadh': 'Saudi Arabia',
+        'Europe/Istanbul': 'Türkiye',
+        'Asia/Bangkok': 'Thailand',
+        'Asia/Kuala_Lumpur': 'Malaysia',
+        'Pacific/Auckland': 'New Zealand',
+        'Africa/Cairo': 'Egypt',
+        'Africa/Nairobi': 'Kenya',
+        'America/Argentina/Buenos_Aires': 'Argentina',
+        'America/Bogota': 'Colombia',
+        'America/Santiago': 'Chile'
+      };
+
+      if (tzMap[tz]) return tzMap[tz];
+
+      // Fallback: match city name in timezone string against country names
+      const city = (tz.split('/').pop() || '').replace(/_/g, ' ').toLowerCase();
+      const fuzzy = allCountries.find(c => c.name.toLowerCase().includes(city));
+      return fuzzy ? fuzzy.name : 'India';
+    }
+
+    const savedRegion = localStorage.getItem(REGION_KEY);
+    const detectedCountry = savedRegion || detectCountryFromTimezone();
+    if (Array.from(regionSelect.options).some(o => o.value === detectedCountry)) {
+      regionSelect.value = detectedCountry;
+    } else {
+      regionSelect.value = 'India';
+    }
+
 
     async function computeUserCode(nick, pass) {
       if (!nick || pass.length < 4) return '';
@@ -117,7 +224,7 @@
         'SHA-256',
         new TextEncoder().encode('cal_id::' + nick.toLowerCase() + '::' + pass)
       );
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789@#$%&*';
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789@$%&*';
       const bytes = new Uint8Array(buf);
       let mid = '';
       for (let i = 0; i < 12; i++) mid += chars[bytes[i] % chars.length];
@@ -143,7 +250,9 @@
       await navigator.clipboard.writeText(val);
       alert('Copied your Unique User Code: ' + val);
     };
-
+    // ========================================================================
+    // PART 2 OF 3: ACCOUNT SYNC, LOG OUT & 1-CLICK GITHUB OAUTH HANDLER
+    // ========================================================================
     function getLocalStudyTotals() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -207,19 +316,51 @@
       localStorage.removeItem(PASS_KEY);
       aliasInput.value = '';
       aliasPassInput.value = '';
+      const badge = document.getElementById('oauthUserBadge');
+      if (badge) badge.textContent = '';
       refreshUserCodeBox();
       aliasStatus.style.color = '#ccc';
       aliasStatus.textContent = 'Logged out on this device.';
     };
 
-    // Delete Warning Checkbox
+    // 1-Click GitHub OAuth Sign-In & Callback Handler
+    document.getElementById('oauthGithubBtn')?.addEventListener('click', () => {
+      window.location.href = WORKER_BASE + '/auth/github';
+    });
+
+    if (window.location.hash.startsWith('#gh_oauth=')) {
+      try {
+        const raw = decodeURIComponent(window.location.hash.slice('#gh_oauth='.length));
+        const session = JSON.parse(raw);
+        if (session.login) {
+          localStorage.setItem(ALIAS_KEY, session.login);
+          if (!localStorage.getItem(PASS_KEY)) {
+            localStorage.setItem(PASS_KEY, 'gh_' + session.login);
+          }
+          aliasInput.value = session.login;
+          aliasPassInput.value = localStorage.getItem(PASS_KEY) || '';
+          refreshUserCodeBox();
+          saveAliasBtn.click();
+        }
+        history.replaceState(null, '', window.location.pathname);
+      } catch {}
+    }
+
+    const ghPass = localStorage.getItem(PASS_KEY) || '';
+    const savedAlias = localStorage.getItem(ALIAS_KEY) || '';
+    if (savedAlias && ghPass.startsWith('gh_')) {
+      const badge = document.getElementById('oauthUserBadge');
+      if (badge) badge.textContent = `✓ Connected as @${savedAlias}`;
+    }
+    // ========================================================================
+    // PART 3 OF 3: SAFETY DELETE PREFERENCE & DELETED TASK HISTORY (TRASH)
+    // ========================================================================
     const skipDelChk = document.getElementById('skipDelWarnChk');
     skipDelChk.checked = localStorage.getItem(SKIP_DEL_WARN_KEY) === '1';
     skipDelChk.onchange = () => {
       localStorage.setItem(SKIP_DEL_WARN_KEY, skipDelChk.checked ? '1' : '0');
     };
 
-    // Deleted Task History (Trash)
     const trashList = document.getElementById('trashList');
     const clearTrashBtn = document.getElementById('clearTrashBtn');
 

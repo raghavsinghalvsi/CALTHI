@@ -8,6 +8,16 @@
   "orientation": "portrait-primary",
   "background_color": "#000000",
   "theme_color": "#000000",
+    "share_target": {
+    "action": "/account.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "notes",
+      "url": "url"
+    }
+  }
+,
   "icons": [
     {
       "src": "./icon-192.png",

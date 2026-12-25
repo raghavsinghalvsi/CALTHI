@@ -196,7 +196,7 @@ if (createBtn) {
     const specificCode = generateSpecificClanCode();
 
     if (statusEl) {
-      statusEl.style.color = '#ffe20b';
+      statusEl.style.color = '#665d1c';
       statusEl.textContent = 'Creating clan...';
     }
     try {
@@ -233,7 +233,7 @@ if (joinBtn) {
     if (!code) return;
 
     if (statusEl) {
-      statusEl.style.color = '#ffe20b';
+      statusEl.style.color = '#685e11';
       statusEl.textContent = 'Joining clan...';
     }
     try {

@@ -124,7 +124,7 @@ export function initFriend1v1Arena(
         const sq = document.createElement('button');
         sq.type = 'button';
         const dark = (Math.floor(i / 5) + (i % 5)) % 2 === 1;
-        sq.style.cssText = `height:44px; font-size:1.3rem; border:1px solid ${sel === i ? '#ffe20b' : '#333'}; background:${dark ? '#262626' : '#3f3f46'}; color:#fff; cursor:pointer; padding:0;`;
+        sq.style.cssText = `height:44px; font-size:1.3rem; border:1px solid ${sel === i ? '#6f6517' : '#333'}; background:${dark ? '#262626' : '#3f3f46'}; color:#fff; cursor:pointer; padding:0;`;
         sq.textContent = p;
         sq.onclick = async () => {
           if (sel === -1) {

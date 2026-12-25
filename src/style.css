@@ -935,7 +935,7 @@ body.light-mode .fs-notes-text {
   width: 100%;
   max-width: 360px;
   background: #141414;
-  border: 1px solid #ffe20b;
+  border: 1px solid #5d530b;
   border-radius: 12px;
   padding: 18px;
   color: #ffffff;
@@ -1299,7 +1299,7 @@ body.light-mode #navReviewBar {
   transition: border-color 0.2s ease;
 }
 .faq-item[open] {
-  border-color: #ffe20b;
+  border-color: #5d540d;
 }
 .faq-item summary {
   list-style: none;
