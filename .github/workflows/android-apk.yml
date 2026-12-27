@@ -16,12 +16,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-
-      - name: Setup Java 17
+      - name: Setup Java 21
+        id: setup-java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - name: Install Dependencies & Build Web App
         run: |
@@ -36,7 +36,8 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug -Dorg.gradle.java.home=${{ steps.setup-java.outputs.path }}
+
 
       - name: Upload Downloadable APK
         uses: actions/upload-artifact@v4
