@@ -46,6 +46,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.27.1-beta
-          name: CALTHI™ Android App (V1.27.1 Beta)
+          name: CALTHI Android App V1.27.1 Beta
           files: android/app/build/outputs/apk/debug/app-debug.apk
-k
