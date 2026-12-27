@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Download App — CALTHI</title>
+  <title>Download App — CALTHI™</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-    <div class="wp-bar">
+  <div class="wp-bar">
     <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
     <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
     <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
@@ -20,18 +20,76 @@
       <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
     </div>
 
-    <a href="index.html" class="ext-link" style="margin-bottom: 16px; display: inline-block;">← Back to Home</a>
+    <a href="index.html" class="ext-link" style="margin-bottom: 14px; display: inline-block;">← Back to Home</a>
 
-    <h2 style="color: #5f5719; font-size: 1.2rem; margin: 0 0 8px;">
-      Download App <span class="badge" style="vertical-align: middle; margin-left: 6px;">Coming Soon</span>
-    </h2>
-    <p class="slide-text">
-      Native Android and iOS apps are currently in development.
+    <h2 style="color: #ffe20b; font-size: 1.25rem; margin: 0 0 6px;">📲 Download CALTHI™ App</h2>
+    <p class="slide-text" style="margin-bottom: 14px;">
+      Get the official **Android APK** or install the **Instant Offline App** on Android, iPhone, Windows, and Mac with zero login required.
     </p>
-    <p class="slide-text">
-      <strong>Use it like an app today:</strong> Open Calthi in Chrome (Android) or Safari (iPhone), tap the browser menu, and select <strong>Add to Home Screen</strong>.
-    </p>
+
+    <!-- 1. Official Android APK Direct Download -->
+    <div class="guide-card" style="margin-bottom: 14px; border-color: rgba(255,226,11,0.55); background: rgba(255,226,11,0.06);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+        <h3 style="margin: 0; color: #ffe20b;">🤖 Android App (Official APK)</h3>
+        <span style="font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; border: 1px solid #ffe20b; color: #ffe20b; font-weight: 800;">
+          V1.27.1 BETA • LIVE SYNC
+        </span>
+      </div>
+      <p style="font-size: 0.82rem; margin: 0 0 12px;">
+        Native Android wrapper with live cloud updates, full-screen focus timer, custom `.mp3` player, 3D Solar System, and all 25 AI models.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="https://github.com" class="t-btn" style="flex:2; min-width:190px; text-align:center; background:#ffe20b; color:#000; font-weight:900; padding:10px 14px; text-decoration:none; border-radius:8px;">
+          ⬇️ Download Android APK
+        </a>
+        <a href="https://github.com" target="_blank" rel="noopener" class="t-btn t-reset" style="flex:1; min-width:130px; text-align:center; padding:10px 12px; text-decoration:none; border-radius:8px;">
+          All Releases
+        </a>
+      </div>
+      <p style="font-size: 0.74rem; opacity: 0.75; margin: 8px 0 0;">
+        *If Android asks during install, tap <strong>Settings → Allow from this source</strong> to install the beta APK.
+      </p>
+    </div>
+
+    <!-- 2. Instant 1-Tap PWA Install (iOS, Android & Desktop) -->
+    <div class="guide-card" style="margin-bottom: 14px;">
+      <h3 style="margin: 0 0 6px; color: #635b1f;">⚡ Instant Web App (iPhone, Android &amp; Desktop)</h3>
+      <p style="font-size: 0.82rem; margin: 0 0 10px;">
+        Works 100% offline with zero APK download needed:
+      </p>
+      <button type="button" id="pwaInstallBtn" style="width:100%; margin-bottom:8px;">
+        📲 Install Instant App Now
+      </button>
+      <p id="pwaInstallHint" class="slide-hint" style="margin:0;">
+        <strong>iPhone / Safari:</strong> Tap <strong>Share (↑) → Add to Home Screen</strong>.<br>
+        <strong>Chrome / Edge:</strong> Tap the <strong>Install icon (⊕)</strong> in the address bar or menu.
+      </p>
+    </div>
   </div>
-   <script type="module" src="/src/Theme.ts"></script>
+
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module">
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('pwaInstallBtn');
+    const hintEl = document.getElementById('pwaInstallHint');
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) installBtn.textContent = '📲 Install CALTHI™ App (1-Tap)';
+    });
+
+    if (installBtn) {
+      installBtn.onclick = async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+        } else if (hintEl) {
+          hintEl.style.color = '#ffe20b';
+        }
+      };
+    }
+  </script>
 </body>
 </html>

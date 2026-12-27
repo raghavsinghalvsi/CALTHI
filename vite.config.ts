@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         hardwork: 'hardwork.html',
+        download: 'downloadapp.html',
         leader: 'leader.html',
         friend: 'friend.html',
         clan: 'clan.html',
