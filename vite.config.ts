@@ -6,15 +6,14 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
+        hardwork: 'hardwork.html',
         leader: 'leader.html',
-        plans: 'plans.html',
-        account: 'account.html',
-        user: 'user.html',
         friend: 'friend.html',
-clan: 'clan.html',
-review: 'review.html',
-        aboutus: 'aboutus.html',
-        downloadapp: 'downloadapp.html'
+        clan: 'clan.html',
+        account: 'account.html',
+        plans: 'plans.html',
+        review: 'review.html',
+        aboutus: 'aboutus.html'
       }
     }
   }

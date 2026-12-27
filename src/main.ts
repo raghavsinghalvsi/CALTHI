@@ -257,7 +257,7 @@ const AI_MODELS = [
   { id: 'openai/gpt-oss-120b', label: '5. OpenAI GPT-OSS 120B', provider: 'groq' },
 
   // --- 6 to 15: ₹49 PRO TIER (Or Watch Ad Free) ---
-  { id: 'sarvam-30b', label: '6. Sarvam 30B 🇮🇳', provider: 'sarvam' },
+  { id: 'sarvam-105b-conversations', label: '6. sarvam-105b-conversations 🇮🇳', provider: 'sarvam' },
   { id: 'sarvam-105b-conversations', label: '7. Sarvam 105B Chat 🇮🇳', provider: 'sarvam' },
   { id: 'Krutrim-spectre-v2', label: '8. Ola Krutrim Spectre v2 🇮🇳', provider: 'krutrim' },
   { id: 'Krutrim-2', label: '9. Ola Krutrim 2 🇮🇳', provider: 'krutrim' },

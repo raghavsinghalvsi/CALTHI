@@ -1,0 +1,84 @@
+<!-- ========================================================================
+     PART 1 OF 4: hardwork.html (HEADER, FIELD & AI ENGINE SELECTORS)
+     ======================================================================== -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HardWork AI Studio — CALTHI™</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="wp-bar">
+    <button type="button" id="themeBtn" class="wp-btn">☀ Light</button>
+    <button type="button" id="wpClearBtn" class="wp-btn" style="display: none;">Reset</button>
+    <label for="wpInput" class="wp-btn">🖼 Wallpaper</label>
+    <input id="wpInput" type="file" accept="image/*" class="visually-hidden">
+  </div>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="name">CALTHI</h1>
+      <p class="slogan">THE WEB BY A YOUNG FOUNDER</p>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <a href="index.html" class="ext-link">← Back to Home</a>
+      <span style="font-size:0.76rem; color:#ffe20b; font-weight:800;">⏱️ CARBON &amp; HYDROGEN AI ENGINE</span>
+    </div>
+
+    <div class="guide-card" style="margin-bottom:14px; border-color:rgba(255,226,11,0.45);">
+      <h2 style="color:#ffe20b; font-size:1.18rem; margin:0 0 6px;">🧠 HardWork Complex Studio</h2>
+      <p style="font-size:0.82rem; margin:0 0 12px;">
+        Pick your domain and high-reasoning AI engine (**Gemini Carbon**, **Gemini Hydrogen**, **Sarvam 105B 🇮🇳**, or **DeepSeek R1 32B**) to turn complex projects into step-by-step execution tasks.
+      </p>
+
+      <label for="hwFieldSelect" style="display:block; font-size:0.8rem; margin-bottom:4px; color:#ffe20b; font-weight:700;">
+        1. Select Complex Work Field
+      </label>
+      <select id="hwFieldSelect" style="margin-bottom:10px;">
+        <option value="coding">💻 Coding, Full-Stack &amp; Systems Architecture</option>
+        <option value="editing">🎬 Video Editing, Hooks, Pacing &amp; Retention</option>
+        <option value="marketing">📈 Digital Marketing, Funnels &amp; Viral Growth</option>
+        <option value="quantum">⚛️ Quantum Algorithms, Math &amp; Cryptography</option>
+        <option value="startup">🚀 Startup Launch, Pricing &amp; Product Strategy</option>
+        <option value="study">📚 Deep Exam Mastery (JEE / NEET / Olympiads)</option>
+      </select>
+
+      <label for="hwEngineSelect" style="display:block; font-size:0.8rem; margin-bottom:4px; color:#ffe20b; font-weight:700;">
+        2. Select AI Engine
+      </label>
+      <select id="hwEngineSelect" style="margin-bottom:10px;">
+        <option value="carbon">⏱️ Gemini Carbon (Most Complex Work)</option>
+        <option value="hydrogen">⚡ Gemini Hydrogen (Default • Fast)</option>
+        <option value="sarvam">🇮🇳 Sarvam 105B Reasoning (Flagship Indian AI)</option>
+        <option value="deepseek">🧠 DeepSeek R1 32B (Deep Math &amp; Logic)</option>
+        <option value="triple">🔥 Multi-AI Consensus (Carbon + Sarvam 105B + DeepSeek R1)</option>
+      </select>
+      <!-- ======================================================================
+           PART 2 OF 4: hardwork.html (PROMPT INPUT, BUTTONS & OUTPUT GRID)
+           ====================================================================== -->
+      <label for="hwPromptInput" style="display:block; font-size:0.8rem; margin-bottom:4px; color:#ffe20b; font-weight:700;">
+        3. Describe Your Complex Work or Bottleneck
+      </label>
+      <textarea id="hwPromptInput" rows="4" placeholder="Example: Design a 40-second high-retention Reels edit script with beat drops, or architect a quantum-safe file encryptor in Python..." style="margin-bottom:10px;"></textarea>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="hwRunBtn" style="flex:2; min-width:170px; background:#4b440a; color:#000; font-weight:900;">
+          ⚡ Execute Deep Analysis
+        </button>
+        <button type="button" id="hwSendToTasksBtn" class="t-btn" style="flex:1; min-width:150px; display:none;">
+          + Push Steps to Today's Tasks
+        </button>
+      </div>
+      <p id="hwStatus" class="slide-hint" style="margin-top:8px;"></p>
+    </div>
+
+    <div id="hwResultsGrid" class="guide-list"></div>
+  </div>
+
+  <script type="module" src="/src/Theme.ts"></script>
+  <script type="module" src="/src/hardwork.ts"></script>
+</body>
+</html>

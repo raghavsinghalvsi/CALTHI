@@ -1,0 +1,9 @@
+{
+  "appId": "com.calthi.app",
+  "appName": "CALTHI",
+  "webDir": "dist",
+  "server": {
+    "url": "https://raghavsinghalvsi.github.io/CALTHI",
+    "cleartext": true
+  }
+}

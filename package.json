@@ -1,17 +1,24 @@
 {
-  "name": "html",
-  "version": "1.0.0",
-  "description": "",
+  "name": "calthi",
+  "version": "1.27.1",
+  "description": "CALTHI™ — Daily Execution & Multi-AI Workspace",
   "main": "index.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "keywords": [],
-  "author": "",
+  "author": "Raghav",
   "license": "ISC",
-  "type": "commonjs",
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
   }
 }
